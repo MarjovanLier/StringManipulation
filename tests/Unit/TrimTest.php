@@ -80,6 +80,7 @@ final class TrimTest extends TestCase
     #[TestWith(['bxb', 'bb', 'x'])]
     #[TestWith(['abxba', 'a..cb', 'x'])]
     #[TestWith(["\xFFx\xFF", "\xFF\xFF", 'x'])]
+    #[TestWith(['bxb', 'ba..c', 'x'])]
     public static function trimRepeatedCharacters(string $input, string $characters, string $expected): void
     {
         self::assertSame($expected, StringManipulation::trim($input, $characters));
