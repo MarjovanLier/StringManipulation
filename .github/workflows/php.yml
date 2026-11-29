@@ -154,10 +154,17 @@ jobs:
         if: steps.checkout.outcome == 'success'
         run: git fetch --depth=1 origin +refs/tags/*:refs/tags/*
 
+      # A tag already on this commit is a manual release, such as a new major
+      # version, so the job must not add a patch tag after it.
+      - name: Check for a tag on this commit
+        id: head-tag
+        if: steps.fetch-tags.outcome == 'success'
+        run: echo "HEAD_TAG=$(git tag --points-at HEAD | head -n1)" >> "$GITHUB_ENV"
+
       # This step gets the latest tag from the repository.
       - name: Get latest tag
         id: latest-tag
-        if: steps.fetch-tags.outcome == 'success'
+        if: steps.head-tag.outcome == 'success' && env.HEAD_TAG == ''
         run: |
           echo "LATEST_TAG=$(git tag | sort -V | tail -n1)" >> $GITHUB_ENV
 
