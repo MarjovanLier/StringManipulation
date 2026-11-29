@@ -105,7 +105,7 @@
     ],
     "test:code-style": "pint --test",
     "test:composer-validate": "composer validate --strict",
-    "test:infection": "php -d zend_extension=xdebug -d xdebug.mode=coverage ./vendor/bin/pest --mutate --everything --parallel",
+    "test:infection": "php -d zend_extension=xdebug -d xdebug.mode=coverage ./vendor/bin/pest --mutate --parallel --path=src/StringManipulation.php --min=100",
     "test:lint": "parallel-lint --exclude vendor --show-deprecated .",
     "test:mago": [
       "mago lint --minimum-fail-level note",

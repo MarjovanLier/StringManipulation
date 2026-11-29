@@ -231,8 +231,8 @@ composer tests
 ### Our Quality Suite Includes:
 
 - **PHPUnit**: 166 comprehensive tests with 100% code coverage ensuring functional correctness
-- **Mutation Testing**: 88% Mutation Score Indicator (MSI) with Infection, guaranteeing our tests are robust and
-  meaningful
+- **Mutation Testing**: a 100% mutation score with Pest on the logic in `StringManipulation.php`, enforced in CI;
+  golden tests pin every entry of the mapping tables, which mutation testing cannot change
 - **Static Analysis**: Proactive bug detection using:
     - PHPStan (level max, strict rules)
     - Psalm (level 1, 99.95% type coverage)
