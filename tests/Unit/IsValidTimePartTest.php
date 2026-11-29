@@ -79,6 +79,26 @@ final class IsValidTimePartTest extends TestCase
     }
 
     /**
+     * Applies the calendar rules of checkdate(): a 30-day month has no 31st, and a century year
+     * is a leap year only when it divides by 400.
+     *
+     * @param array{year: int, month: int, day: int, hour: int, minute: int, second: int} $dateParts
+     *
+     * @throws ExpectationFailedException
+     * @throws ReflectionException
+     */
+    #[Test]
+    #[TestWith([['year' => 2023, 'month' => 4, 'day' => 31, 'hour' => 0, 'minute' => 0, 'second' => 0], false])]
+    #[TestWith([['year' => 2023, 'month' => 4, 'day' => 30, 'hour' => 0, 'minute' => 0, 'second' => 0], true])]
+    #[TestWith([['year' => 2023, 'month' => 11, 'day' => 31, 'hour' => 0, 'minute' => 0, 'second' => 0], false])]
+    #[TestWith([['year' => 1900, 'month' => 2, 'day' => 29, 'hour' => 0, 'minute' => 0, 'second' => 0], false])]
+    #[TestWith([['year' => 2000, 'month' => 2, 'day' => 29, 'hour' => 0, 'minute' => 0, 'second' => 0], true])]
+    public static function calendarRules(array $dateParts, bool $expected): void
+    {
+        self::assertSame($expected, self::isValidTimePart($dateParts));
+    }
+
+    /**
      * Calls the private method through reflection.
      *
      * @param array{year: int, month: int, day: int, hour: int, minute: int, second: int} $dateParts

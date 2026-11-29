@@ -70,4 +70,18 @@ final class TrimTest extends TestCase
     {
         self::assertSame($expected, StringManipulation::trim($input, $characters));
     }
+
+    /**
+     * Trims a character that the list names twice, alone or also inside a range.
+     *
+     * @throws ExpectationFailedException
+     */
+    #[Test]
+    #[TestWith(['bxb', 'bb', 'x'])]
+    #[TestWith(['abxba', 'a..cb', 'x'])]
+    #[TestWith(["\xFFx\xFF", "\xFF\xFF", 'x'])]
+    public static function trimRepeatedCharacters(string $input, string $characters, string $expected): void
+    {
+        self::assertSame($expected, StringManipulation::trim($input, $characters));
+    }
 }

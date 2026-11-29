@@ -188,4 +188,27 @@ final class IsValidDateTest extends TestCase
     {
         self::assertTrue(StringManipulation::isValidDate($date));
     }
+
+    /**
+     * Reads one time field alone, with the others at 0; reads a two-digit year 00-69 as 20xx and
+     * 70-99 as 19xx; and writes the 12-hour clock for afternoon hours and noon.
+     *
+     * @throws ExpectationFailedException
+     */
+    #[Test]
+    #[TestWith(['05', 'H', true])]
+    #[TestWith(['30', 'i', true])]
+    #[TestWith(['45', 's', true])]
+    #[TestWith(['1970 70', 'Y y', true])]
+    #[TestWith(['2069 69', 'Y y', true])]
+    #[TestWith(['2070 70', 'Y y', false])]
+    #[TestWith(['1969 69', 'Y y', false])]
+    #[TestWith(['00-02-29', 'y-m-d', true])]
+    #[TestWith(['3:15 PM', 'g:i A', true])]
+    #[TestWith(['12:00 PM', 'h:i A', true])]
+    #[TestWith(['11:59 AM', 'h:i A', true])]
+    public static function fieldRules(string $date, string $format, bool $expected): void
+    {
+        self::assertSame($expected, StringManipulation::isValidDate($date, $format));
+    }
 }
