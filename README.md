@@ -231,6 +231,17 @@ composer tests
 ### Our Quality Suite Includes:
 
 - **PHPUnit**: 166 comprehensive tests with 100% code coverage ensuring functional correctness
+- **Unit tests**: `tests/Unit/` holds one test class per method and concern (happy paths, edge cases, negative
+  flows, special characters), plus one class per fixed bug as a regression test
+- **Environment tests**: `tests/Environment/` checks behaviour that depends on PHP settings, such as the default
+  timezone
+- **Golden files**: `tests/Golden/fixtures/` records every library call that each unit test makes, with its arguments
+  and result. `GoldenFileTest` replays them and fails when a unit test row has no recorded case
+- **Rust port cross-checks**: the Rust port
+  [stringmanipulation-rs](https://github.com/MarjovanLier/stringmanipulation-rs) replays the same golden files and
+  adds a differential end-to-end test against this library on PHP 8.4, 8.5 and 8.6, mutation testing, formal proofs
+  (Kani and Verus) and fuzz tests. Each edge case those find that PHP can observe comes back here as a unit test row
+  and golden case, so both libraries check it
 - **Mutation Testing**: a 100% mutation score with Pest on the logic in `StringManipulation.php`, enforced in CI;
   golden tests pin every entry of the mapping tables, which mutation testing cannot change
 - **Static Analysis**: Proactive bug detection using:
