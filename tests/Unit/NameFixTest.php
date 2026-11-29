@@ -155,6 +155,8 @@ final class NameFixTest extends TestCase
     #[TestWith(['1macarthur', '1MacArthur'])]
     #[TestWith(['x-mcdonald', 'X-McDonald'])]
     #[TestWith(['o mcdonald', 'O McDonald'])]
+    // "z" ends a range of letters in the \p{L} table, so it pins the range end.
+    #[TestWith(['zmcdonald', 'Zmcdonald'])]
     public static function nameFixCharacterBeforePrefix(string $input, string $expected): void
     {
         self::assertSame($expected, StringManipulation::nameFix($input));
