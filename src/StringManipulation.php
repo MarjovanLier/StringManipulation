@@ -135,11 +135,12 @@ final readonly class StringManipulation
         // Find the Mc/Mac prefixes to split off so ucwords() capitalises the following letter.
         // The str_contains() checks skip the regex for most names. The regex allows digits before
         // mac/mc, so "789macarthur" also matches. preg_grep() keeps the name only when the pattern
-        // matches, and returns [] for invalid UTF-8, as preg_match() reports no match for it.
+        // matches. For invalid UTF-8 it returns [] on PHP 8.4 and 8.5 but false on PHP 8.6, so the
+        // check compares with the kept name: neither result equals it, and no fix applies.
         $mcFix = str_contains($lowerLastName, 'mc')
-            && preg_grep('#(?<!\p{L})mc(?! )#u', [$lowerLastName]) !== [];
+            && preg_grep('#(?<!\p{L})mc(?! )#u', [$lowerLastName]) === [$lowerLastName];
         $macFix = str_contains($lowerLastName, 'mac')
-            && preg_grep('#(?<!\p{L})mac(?! )#u', [$lowerLastName]) !== [];
+            && preg_grep('#(?<!\p{L})mac(?! )#u', [$lowerLastName]) === [$lowerLastName];
 
         if ($mcFix) {
             $lowerLastName = str_replace('mc', replace: 'mc ', subject: $lowerLastName);

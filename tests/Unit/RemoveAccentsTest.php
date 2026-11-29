@@ -158,4 +158,21 @@ final class RemoveAccentsTest extends TestCase
     {
         self::assertSame($expected, StringManipulation::removeAccents($input));
     }
+
+    /**
+     * Works on bytes: a lone UTF-8 lead byte and other invalid bytes stay, and the two-space key
+     * maps each pair once, as strtr() never scans its output again.
+     *
+     * @throws ExpectationFailedException
+     */
+    #[Test]
+    #[TestWith(["\xC3", "\xC3"])]
+    #[TestWith(["\xC3\xA9\xFF", "e\xFF"])]
+    #[TestWith(['a  b', 'a b'])]
+    #[TestWith(['a   b', 'a  b'])]
+    #[TestWith(['', ''])]
+    public static function removeAccentsByteEdgeCases(string $input, string $expected): void
+    {
+        self::assertSame($expected, StringManipulation::removeAccents($input));
+    }
 }

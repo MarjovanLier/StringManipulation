@@ -162,4 +162,43 @@ final class StrReplaceTest extends TestCase
     ): void {
         self::assertSame($expected, StringManipulation::strReplace($search, $replace, $subject));
     }
+
+    /**
+     * Replaces a list of search values in order: one replacement serves every search value, a
+     * missing replacement is an empty string, and a later pair sees the output of an earlier pair.
+     *
+     * @param list<string> $search
+     * @param list<string>|string $replace
+     *
+     * @throws ExpectationFailedException
+     */
+    #[Test]
+    #[TestWith([['a', 'b'], 'z', 'abc', 'zzc'])]
+    #[TestWith([['a', 'b'], ['1'], 'abc', '1c'])]
+    #[TestWith([['a', 'b'], ['b', 'c'], 'ab', 'cc'])]
+    public static function searchLists(
+        array $search,
+        array|string $replace,
+        string $subject,
+        string $expected,
+    ): void {
+        self::assertSame($expected, StringManipulation::strReplace($search, $replace, $subject));
+    }
+
+    /**
+     * Works on bytes and never scans its output again: an empty subject or replacement, a
+     * replacement that makes a new match, invalid UTF-8 and a multi-byte search.
+     *
+     * @throws ExpectationFailedException
+     */
+    #[Test]
+    #[TestWith(['', '', '', ''])]
+    #[TestWith(['a', '', 'aaa', ''])]
+    #[TestWith(['aa', 'a', 'aaaa', 'aa'])]
+    #[TestWith(["\xFF", 'x', "a\xFFb", 'axb'])]
+    #[TestWith(["\u{E9}", 'e', "caf\u{E9}", 'cafe'])]
+    public static function byteEdgeCases(string $search, string $replace, string $subject, string $expected): void
+    {
+        self::assertSame($expected, StringManipulation::strReplace($search, $replace, $subject));
+    }
 }

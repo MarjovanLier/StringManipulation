@@ -174,4 +174,25 @@ final class SearchWordsTest extends TestCase
     {
         self::assertSame($expected, StringManipulation::searchWords($input));
     }
+
+    /**
+     * Works on bytes: invalid UTF-8 passes through with ASCII lowercased, NUL bytes are trimmed,
+     * and the form feed and tab are neither trimmed nor mapped.
+     *
+     * @throws ExpectationFailedException
+     */
+    #[Test]
+    #[TestWith(["\xFF\xFE", "\xFF\xFE"])]
+    #[TestWith(["Caf\xC3", "caf\xC3"])]
+    #[TestWith(["\0hello\0", 'hello'])]
+    #[TestWith(["\fhello", "\fhello"])]
+    #[TestWith(["tab\there", "tab\there"])]
+    #[TestWith(['   ', ''])]
+    #[TestWith(['A__B', 'a b'])]
+    #[TestWith(['a   b', 'a b'])]
+    #[TestWith(["\u{201C}Quoted\u{201D}", 'quoted'])]
+    public static function searchWordsByteEdgeCases(string $input, string $expected): void
+    {
+        self::assertSame($expected, StringManipulation::searchWords($input));
+    }
 }
