@@ -138,4 +138,15 @@ final class Utf8AnsiTest extends TestCase
     {
         self::assertSame($expected, StringManipulation::utf8Ansi($input));
     }
+
+    /**
+     * Returns an empty string when called without an argument.
+     *
+     * @throws ExpectationFailedException
+     */
+    #[Test]
+    public static function utf8AnsiDefaultArgument(): void
+    {
+        self::assertSame('', StringManipulation::utf8Ansi());
+    }
 }

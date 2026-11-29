@@ -15,14 +15,16 @@ use function explode;
 use function implode;
 use function max;
 use function min;
-use function preg_grep;
 use function preg_replace;
-use function str_contains;
+use function preg_split;
 use function str_replace;
 use function strtolower;
+use function strtoupper;
 use function strtr;
 use function trim;
 use function ucwords;
+
+use const PREG_SPLIT_DELIM_CAPTURE;
 
 /**
  * Class StringManipulation.
@@ -85,9 +87,11 @@ final readonly class StringManipulation
         }
 
         // Single-pass character transformation with strtr() using pre-computed constant
-        $result = strtr(trim($words, self::TRIM_CHARACTERS), AccentNormalization::SEARCH_WORDS_MAPPING);
+        $result = strtr($words, AccentNormalization::SEARCH_WORDS_MAPPING);
 
-        // Final cleanup: reduce multiple spaces to single space and trim
+        // Final cleanup: reduce multiple spaces to single space and trim. One trim at the end is
+        // enough: no mapping key holds a character that trim() strips, so trimming first changed
+        // nothing.
         return trim(self::regexReplace('# {2,}#', ' ', $result), self::TRIM_CHARACTERS);
     }
 
@@ -99,10 +103,11 @@ final readonly class StringManipulation
      * optimized single-pass algorithms for improved O(n) performance:
      * - Converts the string from UTF-8 to ANSI encoding using the `utf8Ansi` function.
      * - Removes any accents or special characters using the `removeAccents` function.
-     * - Fixes names starting with 'mc'/'mac' (without following space) by adding a space.
+     * - Reduces multiple spaces to a single space.
      * - Capitalizes each part of a hyphenated name.
      * - Corrects common prefixes like 'van', 'von', 'de', etc. to have proper casing.
-     * - Reduces multiple spaces to a single space.
+     * - Capitalises a 'mc'/'mac' prefix and the letter after it, when no letter comes before the
+     *   prefix and no space after it.
      *
      * Optimization: Consolidates regex operations and reduces string passes for 2-3x improvement.
      *
@@ -113,7 +118,7 @@ final readonly class StringManipulation
      * @example
      * nameFix('mcdonald'); // Returns 'McDonald'
      * nameFix('van der waals'); // Returns 'van der Waals'
-     * nameFix('o\'brien-smith'); // Returns 'O\'Brien-Smith'
+     * nameFix('o\'brien-smith'); // Returns 'O\'brien-Smith': an apostrophe does not start a word
      * nameFix(null); // Returns null
      *
      * @psalm-impure The preg_*() calls set the global PCRE error state read by preg_last_error().
@@ -129,29 +134,8 @@ final readonly class StringManipulation
         $lastName = self::removeAccents($lastName);
         $lastName = self::regexReplace('# {2,}#', ' ', $lastName);
 
-        // Convert to lowercase for processing
-        $lowerLastName = strtolower($lastName);
-
-        // Find the Mc/Mac prefixes to split off so ucwords() capitalises the following letter.
-        // The str_contains() checks skip the regex for most names. The regex allows digits before
-        // mac/mc, so "789macarthur" also matches. preg_grep() keeps the name only when the pattern
-        // matches. For invalid UTF-8 it returns [] on PHP 8.4 and 8.5 but false on PHP 8.6, so the
-        // check compares with the kept name: neither result equals it, and no fix applies.
-        $mcFix = str_contains($lowerLastName, 'mc')
-            && preg_grep('#(?<!\p{L})mc(?! )#u', [$lowerLastName]) === [$lowerLastName];
-        $macFix = str_contains($lowerLastName, 'mac')
-            && preg_grep('#(?<!\p{L})mac(?! )#u', [$lowerLastName]) === [$lowerLastName];
-
-        if ($mcFix) {
-            $lowerLastName = str_replace('mc', replace: 'mc ', subject: $lowerLastName);
-        }
-
-        if ($macFix) {
-            $lowerLastName = str_replace('mac', replace: 'mac ', subject: $lowerLastName);
-        }
-
         // Single pass: capitalize words in hyphenated names
-        $lastName = implode('-', array_map(ucwords(...), explode('-', $lowerLastName)));
+        $lastName = implode('-', array_map(ucwords(...), explode('-', strtolower($lastName))));
 
         // Fix the prefixes van, von, den, der, des, de, du, la and le to lowercase. After strtolower()
         // and ucwords() a prefix is either already lowercase or capitalised on its first letter only,
@@ -162,16 +146,26 @@ final readonly class StringManipulation
             $lastName,
         );
 
-        // Remove the spacing added above, now that the following letter is capitalised
-        if ($mcFix) {
-            $lastName = str_replace('Mc ', replace: 'Mc', subject: $lastName);
+        // Capitalise each Mc or Mac prefix and the letter after it. A prefix has no letter before
+        // it (a digit or an apostrophe is fine) and no space after it, and a run such as "macmac"
+        // is one prefix after another. Invalid UTF-8 fails the /u pattern, so the name stays as it is.
+        // preg_split() with the delimiters captured gives the text between matches, the prefixes and
+        // the letters after them in turn, so each part's index modulo 3 says which it is.
+        $parts = preg_split('#(?<!\p{L})((?:[Mm]a?c)+)(?! )([a-z]?)#u', $lastName, flags: PREG_SPLIT_DELIM_CAPTURE);
+        if ($parts === false) {
+            return $lastName;
         }
 
-        if ($macFix) {
-            return str_replace('Mac ', replace: 'Mac', subject: $lastName);
+        $fixed = '';
+        foreach ($parts as $index => $part) {
+            $fixed .= match ($index % 3) {
+                1 => str_replace('m', replace: 'M', subject: $part),
+                2 => strtoupper($part),
+                default => $part,
+            };
         }
 
-        return $lastName;
+        return $fixed;
     }
 
 
@@ -289,11 +283,16 @@ final readonly class StringManipulation
      * isValidDate('2023-09-06 12:30:00', 'Y-m-d'); // false (format mismatch)
      * isValidDate('2023-12-25 25:00:00');          // false (invalid hour)
      *
-     * @psalm-impure The date functions read the default timezone, which is global state.
+     * The date is read in UTC, whatever the default timezone is, so a time that a daylight saving change
+     * skips elsewhere is still valid. Fields that the format leaves out come from the current time.
+     *
+     * @psalm-impure The date functions read the current time, which is global state.
      */
     public static function isValidDate(string $date, string $format = 'Y-m-d H:i:s'): bool
     {
-        $dateTime = date_create_immutable_from_format($format, $date);
+        // The "e\#" prefix reads the timezone "UTC" and a literal "#" ahead of the caller's format, so the date
+        // is read in UTC. The format check below uses the caller's format alone.
+        $dateTime = date_create_immutable_from_format("e\\#{$format}", "UTC#{$date}");
 
         if (!$dateTime instanceof DateTimeImmutable || $dateTime->format($format) !== $date) {
             return false;
@@ -370,20 +369,22 @@ final readonly class StringManipulation
 
 
     /**
-     * Runs preg_replace() and returns an empty string on a PCRE error, which preg_replace() reports as null.
+     * Runs preg_replace() and returns the subject unchanged on a PCRE error, which preg_replace() reports as
+     * null.
      *
-     * Every caller treated that error result as an empty string, so the mapping lives here once.
+     * Only a PHP setting such as a tiny pcre.backtrack_limit makes these patterns fail. The step is then
+     * skipped, so the text is kept instead of lost.
      *
      * @param list<non-empty-string>|non-empty-string $pattern The regular expression or expressions.
      * @param list<string>|string $replacement The replacement for each pattern.
      * @param string $subject The string to search and replace in.
      *
-     * @return string The replaced string, or an empty string when preg_replace() fails.
+     * @return string The replaced string, or the subject when preg_replace() fails.
      *
      * @psalm-impure preg_replace() sets the global PCRE error state read by preg_last_error().
      */
     private static function regexReplace(array|string $pattern, array|string $replacement, string $subject): string
     {
-        return preg_replace($pattern, $replacement, $subject) ?? '';
+        return preg_replace($pattern, $replacement, $subject) ?? $subject;
     }
 }

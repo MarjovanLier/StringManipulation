@@ -74,8 +74,6 @@ final class NameFixTest extends TestCase
     #[Test]
     public static function nameFixEmptyString(): void
     {
-        // Lines 136, 167 mutations: EmptyStringToNotEmpty
-        // Test that preg_replace returning null is handled correctly
         self::assertSame('', StringManipulation::nameFix(''));
     }
 
@@ -145,8 +143,7 @@ final class NameFixTest extends TestCase
 
     /**
      * Applies the mc and mac fix only when no letter comes before the prefix. A letter outside
-     * the accent mappings, such as Greek alpha, blocks the fix. A digit does not block it, but
-     * ucwords() then capitalises only the letter after the added space, so the space stays.
+     * the accent mappings, such as Greek alpha, blocks the fix. A digit does not block it.
      *
      * @throws ExpectationFailedException
      */
@@ -154,8 +151,8 @@ final class NameFixTest extends TestCase
     #[TestWith(['αmcdonald', 'αmcdonald'])]
     #[TestWith(['ωmacarthur', 'ωmacarthur'])]
     #[TestWith(['Ölmcx', 'Olmcx'])]
-    #[TestWith(['1mcdonald', '1mc Donald'])]
-    #[TestWith(['1macarthur', '1mac Arthur'])]
+    #[TestWith(['1mcdonald', '1McDonald'])]
+    #[TestWith(['1macarthur', '1MacArthur'])]
     #[TestWith(['x-mcdonald', 'X-McDonald'])]
     #[TestWith(['o mcdonald', 'O McDonald'])]
     public static function nameFixCharacterBeforePrefix(string $input, string $expected): void
@@ -182,6 +179,30 @@ final class NameFixTest extends TestCase
     #[TestWith(['  ', ''])]
     #[TestWith(["\xFFmcdonald", "\xFFmcdonald"])]
     public static function nameFixWhitespaceCaseAndBytes(string $input, string $expected): void
+    {
+        self::assertSame($expected, StringManipulation::nameFix($input));
+    }
+
+    /**
+     * Fixes only the prefixes themselves: an "mc" inside a word stays as it is, a prefix at the end
+     * or before a particle is still capitalised, and a run of prefixes counts as one prefix after
+     * another.
+     *
+     * @throws ExpectationFailedException
+     */
+    #[Test]
+    #[TestWith(['mcdonald-jmcx', 'McDonald-Jmcx'])]
+    #[TestWith(['jmc', 'Jmc'])]
+    #[TestWith(['1mc', '1Mc'])]
+    #[TestWith(['mc', 'Mc'])]
+    #[TestWith(['mcvan', 'McVan'])]
+    #[TestWith(["o'mcdonald", "O'McDonald"])]
+    #[TestWith(['mca', 'McA'])]
+    #[TestWith(['macy', 'MacY'])]
+    #[TestWith(['mcmcdonald', 'McMcDonald'])]
+    #[TestWith(['x-macmc', 'X-MacMc'])]
+    #[TestWith(['macmac donald', 'MacMac Donald'])]
+    public static function nameFixPrefixPositions(string $input, string $expected): void
     {
         self::assertSame($expected, StringManipulation::nameFix($input));
     }

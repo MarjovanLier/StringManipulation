@@ -161,7 +161,7 @@ final class NameFixNegativeFlowTest extends TestCase
     #[Test]
     #[TestWith(['123smith', '123smith'])]
     #[TestWith(['456-jones', '456-Jones'])] // Hyphen creates word boundary
-    #[TestWith(['789macarthur', '789mac Arthur'])] // Current implementation behaviour
+    #[TestWith(['789macarthur', '789MacArthur'])] // A digit before the prefix does not block it
     // Numbers in middle
     #[TestWith(['smith123jones', 'Smith123jones'])]
     #[TestWith(['mac123donald', 'Mac123donald'])]

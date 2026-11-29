@@ -77,7 +77,7 @@ Tests are split by method and concern: `NameFixTest`, `NameFixEdgeCasesTest`, `N
 
 `tests/Golden/fixtures/*.json` holds one golden file per unit test class: every library call each test and `#[TestWith]` row makes, with its arguments and result, for a later port to Rust. `GoldenFileTest` replays every call and fails when a unit test or row has no case, so add or change the golden case in the same change as the unit test. The format is in the `GoldenFileTest` docblock.
 
-Mutation testing target MSI: 88%.
+Mutation testing covers `src/StringManipulation.php` and must stay at 100% (`--min=100`). The mapping constants have no executable lines, so no mutant can run on them; `MappingTablesTest` and its golden file pin every entry instead. Tests that change PHP state (the default timezone) live in `tests/Environment/` and have no golden cases.
 
 ## CI
 
