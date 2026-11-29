@@ -162,4 +162,26 @@ final class StrReplaceTest extends TestCase
     ): void {
         self::assertSame($expected, StringManipulation::strReplace($search, $replace, $subject));
     }
+
+    /**
+     * Replaces a list of search values in order: one replacement serves every search value, a
+     * missing replacement is an empty string, and a later pair sees the output of an earlier pair.
+     *
+     * @param list<string> $search
+     * @param list<string>|string $replace
+     *
+     * @throws ExpectationFailedException
+     */
+    #[Test]
+    #[TestWith([['a', 'b'], 'z', 'abc', 'zzc'])]
+    #[TestWith([['a', 'b'], ['1'], 'abc', '1c'])]
+    #[TestWith([['a', 'b'], ['b', 'c'], 'ab', 'cc'])]
+    public static function searchLists(
+        array $search,
+        array|string $replace,
+        string $subject,
+        string $expected,
+    ): void {
+        self::assertSame($expected, StringManipulation::strReplace($search, $replace, $subject));
+    }
 }

@@ -142,4 +142,24 @@ final class NameFixTest extends TestCase
     {
         self::assertSame($expected, StringManipulation::nameFix($input));
     }
+
+    /**
+     * Applies the mc and mac fix only when no letter comes before the prefix. A letter outside
+     * the accent mappings, such as Greek alpha, blocks the fix. A digit does not block it, but
+     * ucwords() then capitalises only the letter after the added space, so the space stays.
+     *
+     * @throws ExpectationFailedException
+     */
+    #[Test]
+    #[TestWith(['αmcdonald', 'αmcdonald'])]
+    #[TestWith(['ωmacarthur', 'ωmacarthur'])]
+    #[TestWith(['Ölmcx', 'Olmcx'])]
+    #[TestWith(['1mcdonald', '1mc Donald'])]
+    #[TestWith(['1macarthur', '1mac Arthur'])]
+    #[TestWith(['x-mcdonald', 'X-McDonald'])]
+    #[TestWith(['o mcdonald', 'O McDonald'])]
+    public static function nameFixCharacterBeforePrefix(string $input, string $expected): void
+    {
+        self::assertSame($expected, StringManipulation::nameFix($input));
+    }
 }

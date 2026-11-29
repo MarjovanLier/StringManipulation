@@ -103,5 +103,80 @@
                 "result": "hello"
             }
         ]
+    },
+    {
+        "testClass": "TrimTest",
+        "test": "trimRanges",
+        "dataSet": 0,
+        "calls": [
+            {
+                "method": "trim",
+                "arguments": [
+                    "abcxcba",
+                    "a..c"
+                ],
+                "result": "x"
+            }
+        ]
+    },
+    {
+        "testClass": "TrimTest",
+        "test": "trimRanges",
+        "dataSet": 1,
+        "calls": [
+            {
+                "method": "trim",
+                "arguments": [
+                    "09x90",
+                    "0..9"
+                ],
+                "result": "x"
+            }
+        ]
+    },
+    {
+        "testClass": "TrimTest",
+        "test": "trimRanges",
+        "dataSet": 2,
+        "calls": [
+            {
+                "method": "trim",
+                "arguments": [
+                    "a.b.a",
+                    "a..b"
+                ],
+                "result": ".b."
+            }
+        ]
+    },
+    {
+        "testClass": "TrimTest",
+        "test": "trimRanges",
+        "dataSet": 3,
+        "calls": [
+            {
+                "method": "trim",
+                "arguments": [
+                    "zaz",
+                    "a..z"
+                ],
+                "result": ""
+            }
+        ]
+    },
+    {
+        "testClass": "TrimTest",
+        "test": "trimRanges",
+        "dataSet": 4,
+        "calls": [
+            {
+                "method": "trim",
+                "arguments": [
+                    "\fhello\f",
+                    " \t\n\r\u0000\u000b"
+                ],
+                "result": "\fhello\f"
+            }
+        ]
     }
 ]

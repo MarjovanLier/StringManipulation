@@ -516,5 +516,103 @@
                 "result": null
             }
         ]
+    },
+    {
+        "testClass": "NameFixTest",
+        "test": "nameFixCharacterBeforePrefix",
+        "dataSet": 0,
+        "calls": [
+            {
+                "method": "nameFix",
+                "arguments": [
+                    "αmcdonald"
+                ],
+                "result": "αmcdonald"
+            }
+        ]
+    },
+    {
+        "testClass": "NameFixTest",
+        "test": "nameFixCharacterBeforePrefix",
+        "dataSet": 1,
+        "calls": [
+            {
+                "method": "nameFix",
+                "arguments": [
+                    "ωmacarthur"
+                ],
+                "result": "ωmacarthur"
+            }
+        ]
+    },
+    {
+        "testClass": "NameFixTest",
+        "test": "nameFixCharacterBeforePrefix",
+        "dataSet": 2,
+        "calls": [
+            {
+                "method": "nameFix",
+                "arguments": [
+                    "Ölmcx"
+                ],
+                "result": "Olmcx"
+            }
+        ]
+    },
+    {
+        "testClass": "NameFixTest",
+        "test": "nameFixCharacterBeforePrefix",
+        "dataSet": 3,
+        "calls": [
+            {
+                "method": "nameFix",
+                "arguments": [
+                    "1mcdonald"
+                ],
+                "result": "1mc Donald"
+            }
+        ]
+    },
+    {
+        "testClass": "NameFixTest",
+        "test": "nameFixCharacterBeforePrefix",
+        "dataSet": 4,
+        "calls": [
+            {
+                "method": "nameFix",
+                "arguments": [
+                    "1macarthur"
+                ],
+                "result": "1mac Arthur"
+            }
+        ]
+    },
+    {
+        "testClass": "NameFixTest",
+        "test": "nameFixCharacterBeforePrefix",
+        "dataSet": 5,
+        "calls": [
+            {
+                "method": "nameFix",
+                "arguments": [
+                    "x-mcdonald"
+                ],
+                "result": "X-McDonald"
+            }
+        ]
+    },
+    {
+        "testClass": "NameFixTest",
+        "test": "nameFixCharacterBeforePrefix",
+        "dataSet": 6,
+        "calls": [
+            {
+                "method": "nameFix",
+                "arguments": [
+                    "o mcdonald"
+                ],
+                "result": "O McDonald"
+            }
+        ]
     }
 ]

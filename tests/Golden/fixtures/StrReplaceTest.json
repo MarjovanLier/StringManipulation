@@ -326,5 +326,67 @@
                 "result": "zbczbc"
             }
         ]
+    },
+    {
+        "testClass": "StrReplaceTest",
+        "test": "searchLists",
+        "dataSet": 0,
+        "calls": [
+            {
+                "method": "strReplace",
+                "arguments": [
+                    [
+                        "a",
+                        "b"
+                    ],
+                    "z",
+                    "abc"
+                ],
+                "result": "zzc"
+            }
+        ]
+    },
+    {
+        "testClass": "StrReplaceTest",
+        "test": "searchLists",
+        "dataSet": 1,
+        "calls": [
+            {
+                "method": "strReplace",
+                "arguments": [
+                    [
+                        "a",
+                        "b"
+                    ],
+                    [
+                        "1"
+                    ],
+                    "abc"
+                ],
+                "result": "1c"
+            }
+        ]
+    },
+    {
+        "testClass": "StrReplaceTest",
+        "test": "searchLists",
+        "dataSet": 2,
+        "calls": [
+            {
+                "method": "strReplace",
+                "arguments": [
+                    [
+                        "a",
+                        "b"
+                    ],
+                    [
+                        "b",
+                        "c"
+                    ],
+                    "ab"
+                ],
+                "result": "cc"
+            }
+        ]
     }
 ]
