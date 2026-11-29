@@ -4,22 +4,33 @@ declare(strict_types=1);
 
 namespace MarjovanLier\StringManipulation\Tests\Benchmark;
 
-require_once __DIR__ . '/../../vendor/autoload.php';
-
 use MarjovanLier\StringManipulation\StringManipulation;
+
+use function array_fill;
+use function microtime;
+use function number_format;
+use function sprintf;
+use function strlen;
 
 /**
  * Performance benchmark for nameFix().
  *
- * Run with: php tests/Benchmark/NameFixBenchmark.php
+ * Run with: composer benchmark name-fix
+ * In Docker: docker-compose run --rm tests composer benchmark name-fix
  *
- * @psalm-suppress UnusedVariable
+ * @internal
  */
-final class NameFixBenchmark
+final readonly class NameFixBenchmark
 {
+    /**
+     * Untimed calls per name before measurement starts
+     */
     private const int WARMUP = 100;
 
-    private const int ITERATIONS = 30000;
+    /**
+     * Timed calls per name
+     */
+    private const int ITERATIONS = 30_000;
 
     /**
      * Test names with various complexities requiring different transformations
@@ -34,61 +45,70 @@ final class NameFixBenchmark
         'COMPLEX_NAME{with}@special:chars_AND_accents_like_café_Münchën-mac jones',
     ];
 
-    public static function run(): void
-    {
-        echo "nameFix() Performance Benchmark\n";
-        echo "===============================\n\n";
+    /**
+     * Closing notes on how nameFix() was optimised
+     */
+    private const string OPTIMISATION_NOTES = "Optimization Details:\n"
+        . "====================\n"
+        . "- Consolidated multiple regex operations into fewer passes\n"
+        . "- Reduced string traversals with combined prefix handling\n"
+        . "- Maintains exact same behavior as original\n";
 
-        foreach (self::TEST_NAMES as $i => $name) {
-            self::benchmarkName($i + 1, $name);
+    /**
+     * Run the benchmark and return the complete report text.
+     */
+    public static function run(): string
+    {
+        $report = "nameFix() Performance Benchmark\n";
+        $report .= "===============================\n\n";
+
+        foreach (self::TEST_NAMES as $position => $name) {
+            $report .= self::benchmarkName($position + 1, $name);
         }
 
-        self::printOptimizationNotes();
+        return $report . self::OPTIMISATION_NOTES;
     }
 
-    private static function benchmarkName(int $index, string $name): void
+    /**
+     * Time nameFix() on one name and return its report section.
+     *
+     * @return non-falsy-string
+     */
+    private static function benchmarkName(int $index, string $name): string
     {
-        $length = \strlen($name);
-        echo \sprintf("Test Name %d (Length: %d chars):\n", $index, $length);
-        echo "Input:  '{$name}'\n";
+        $length = strlen($name);
+        $report = sprintf("Test Name %d (Length: %d chars):\n", $index, $length);
+        $report .= "Input:  '{$name}'\n";
 
-        for ($i = 0; $i < self::WARMUP; ++$i) {
-            StringManipulation::nameFix($name);
+        // The checksum keeps every warm-up result in use, so no call is a discarded pure call. The
+        // last warm-up call also defines $result, because PHPStan's strict rules do not trust a
+        // foreach body to run.
+        $checksum = 0;
+        foreach (array_fill(0, self::WARMUP - 1, $name) as $input) {
+            $checksum += strlen(StringManipulation::nameFix($input) ?? '');
         }
 
-        /** @psalm-suppress UnusedVariable */
-        $result = '';
-        $start = \microtime(true);
-        for ($i = 0; $i < self::ITERATIONS; ++$i) {
-            $result = StringManipulation::nameFix($name);
+        $result = StringManipulation::nameFix($name);
+        $checksum += strlen($result ?? '');
+
+        // Build the input list before the clock starts, so the timing covers only the calls.
+        $inputs = array_fill(0, self::ITERATIONS, $name);
+        $start = microtime(as_float: true);
+        foreach ($inputs as $input) {
+            $result = StringManipulation::nameFix($input);
         }
 
-        $duration = \microtime(true) - $start;
+        $duration = microtime(as_float: true) - $start;
+        $checksum += strlen($result ?? '');
 
         $opsPerSecond = (float) self::ITERATIONS / $duration;
         $usPerOp = ($duration * 1_000_000.0) / (float) self::ITERATIONS;
 
-        echo "Output: '{$result}'\n";
-        echo 'Duration: ' . \number_format($duration, 4) . " seconds\n";
-        echo 'Operations/second: ' . \number_format($opsPerSecond, 0) . "\n";
-        echo 'Microseconds/operation: ' . \number_format($usPerOp, 2) . "\n\n";
-    }
+        $report .= "Output: '{$result}'\n";
+        $report .= 'Duration: ' . number_format($duration, decimals: 4) . " seconds\n";
+        $report .= 'Operations/second: ' . number_format($opsPerSecond, decimals: 0) . "\n";
+        $report .= 'Microseconds/operation: ' . number_format($usPerOp, decimals: 2) . "\n";
 
-    private static function printOptimizationNotes(): void
-    {
-        echo "Optimization Details:\n";
-        echo "====================\n";
-        echo "- Consolidated multiple regex operations into fewer passes\n";
-        echo "- Reduced string traversals with combined prefix handling\n";
-        echo "- Maintains exact same behavior as original\n";
-    }
-}
-
-// Run benchmark if executed directly
-if (PHP_SAPI === 'cli' && isset($_SERVER['SCRIPT_FILENAME'])) {
-    /** @var string $scriptName */
-    $scriptName = $_SERVER['SCRIPT_FILENAME'];
-    if (\basename(__FILE__) === \basename($scriptName)) {
-        NameFixBenchmark::run();
+        return $report . "Output checksum: {$checksum} chars\n\n";
     }
 }

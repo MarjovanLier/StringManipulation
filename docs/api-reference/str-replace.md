@@ -45,11 +45,9 @@ public static function strReplace(
 
 ## Description
 
-The `strReplace()` method is an optimised wrapper around PHP's native `str_replace()` with additional performance enhancements:
+The `strReplace()` method is a typed wrapper around PHP's native `str_replace()`:
 
-- **Single-character optimisation** - Uses `strtr()` for single-character replacements (faster)
-- **Early return** - Returns immediately for empty subjects
-- **Type safety** - Enforces string return type
+- **Type safety** - Accepts a string subject and always returns a string
 
 ---
 
@@ -78,7 +76,7 @@ echo $result; // Output: 1 2 3
 ### Character Replacement
 
 ```php
-// Single character replacement (uses optimised strtr)
+// Single character replacement
 $result = StringManipulation::strReplace('_', ' ', 'hello_world');
 echo $result; // Output: hello world
 ```
@@ -155,9 +153,9 @@ function normaliseWhitespace(string $text): string
 
 ## Performance Notes
 
-- For single-character replacements, `strtr()` is used internally for better performance
-- For multiple replacements, standard `str_replace()` is used
-- Empty subject strings return immediately without processing
+- Every call goes straight to `str_replace()`. An earlier `strtr()` path for single-character searches
+  was removed: measured on PHP 8.4 and 8.5, its extra checks cost more than it saved
+- An empty subject returns an empty string
 
 ---
 

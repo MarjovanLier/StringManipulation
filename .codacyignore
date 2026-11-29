@@ -1,6 +1,4 @@
 # Codacy ignore file
-# Exclude test benchmarks as they have different style requirements
-tests/Benchmark/
 
 # Exclude vendor and dependencies
 vendor/
@@ -31,5 +29,4 @@ package-lock.json
 *.sh
 
 # Exclude cache files
-.php-cs-fixer.cache
 .psalm-cache

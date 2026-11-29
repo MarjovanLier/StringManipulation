@@ -2,106 +2,144 @@
 
 declare(strict_types=1);
 
+namespace MarjovanLier\StringManipulation\Tests\Unit;
+
 use MarjovanLier\StringManipulation\StringManipulation;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\TestWith;
+use PHPUnit\Framework\ExpectationFailedException;
+use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\Test;
 
-test('name fix function', function (): void {
-
-    // Basic and advanced name handling
-    $names = [
-        'de la hoya' => 'de la Hoya',
-        'de la tòrré' => 'de la Torre',
-        'donald' => 'Donald',
-        'johnson' => 'Johnson',
-        'macarthur' => 'MacArthur',
-        '   macdonald   ' => 'MacDonald',
-        'macdonald-smith-jones' => 'MacDonald-Smith-Jones',
-        'mACdonald-sMith-jOnes' => 'MacDonald-Smith-Jones',
-        'MacDonald-sMith-jOnes' => 'MacDonald-Smith-Jones',
-        'macIntosh' => 'MacIntosh',
-        'mac jones' => 'Mac Jones',
-        'macjones' => 'MacJones',
-        'mcdonald' => 'McDonald',
-        'MCDONALD' => 'McDonald',
-        ' mcDonald ' => 'McDonald',
-        'Mc donald' => 'Mc Donald',
-        'mcdónald' => 'McDonald',
-        'o’reilly' => "O'reilly",
-        'van der saar' => 'van der Saar',
-        'VAN LIER' => 'van Lier',
-        'À Macdonald È' => 'A MacDonald E',
-    ];
-
-    foreach ($names as $input => $expected) {
-        // For each name, we assert that the output of the nameFix function is equal to the expected output.
-        expect(StringManipulation::nameFix($input))->toBe($expected);
+/**
+ * Tests for StringManipulation::nameFix().
+ *
+ * @internal
+ */
+#[CoversClass(StringManipulation::class)]
+final class NameFixTest extends TestCase
+{
+    /**
+     * Standardises basic and advanced surnames.
+     *
+     * @throws ExpectationFailedException
+     */
+    #[Test]
+    #[TestWith(['de la hoya', 'de la Hoya'])]
+    #[TestWith(['de la tòrré', 'de la Torre'])]
+    #[TestWith(['donald', 'Donald'])]
+    #[TestWith(['johnson', 'Johnson'])]
+    #[TestWith(['macarthur', 'MacArthur'])]
+    #[TestWith(['   macdonald   ', 'MacDonald'])]
+    #[TestWith(['macdonald-smith-jones', 'MacDonald-Smith-Jones'])]
+    #[TestWith(['mACdonald-sMith-jOnes', 'MacDonald-Smith-Jones'])]
+    #[TestWith(['MacDonald-sMith-jOnes', 'MacDonald-Smith-Jones'])]
+    #[TestWith(['macIntosh', 'MacIntosh'])]
+    #[TestWith(['mac jones', 'Mac Jones'])]
+    #[TestWith(['macjones', 'MacJones'])]
+    #[TestWith(['mcdonald', 'McDonald'])]
+    #[TestWith(['MCDONALD', 'McDonald'])]
+    #[TestWith([' mcDonald ', 'McDonald'])]
+    #[TestWith(['Mc donald', 'Mc Donald'])]
+    #[TestWith(['mcdónald', 'McDonald'])]
+    #[TestWith(['o’reilly', "O'reilly"])]
+    #[TestWith(['van der saar', 'van der Saar'])]
+    #[TestWith(['VAN LIER', 'van Lier'])]
+    #[TestWith(['À Macdonald È', 'A MacDonald E'])]
+    // Negative test: special characters pass through unchanged.
+    #[TestWith(['!@#$%', '!@#$%'])]
+    // Numeric input passes through unchanged.
+    #[TestWith(['12345', '12345'])]
+    public static function nameFix(string $input, string $expected): void
+    {
+        self::assertSame($expected, StringManipulation::nameFix($input));
     }
 
-    // Negative tests
-    $negativeTests = [
-        '!@#$%' => '!@#$%',
-    ];
-
-    foreach ($negativeTests as $input => $expected) {
-        // For each negative test, we assert that the output of the nameFix function is equal to the input.
-        expect(StringManipulation::nameFix($input))->toBe($expected);
+    /**
+     * Returns null for null input.
+     *
+     * @throws ExpectationFailedException
+     */
+    #[Test]
+    public static function nameFixNullInput(): void
+    {
+        self::assertNull(StringManipulation::nameFix(lastName: null));
     }
 
-    // Test null input separately
-    expect(StringManipulation::nameFix(null))->toBeNull();
-});
+    /**
+     * Handles an empty string correctly.
+     *
+     * @throws ExpectationFailedException
+     */
+    #[Test]
+    public static function nameFixEmptyString(): void
+    {
+        // Lines 136, 167 mutations: EmptyStringToNotEmpty
+        // Test that preg_replace returning null is handled correctly
+        self::assertSame('', StringManipulation::nameFix(''));
+    }
 
-test('name fix with numeric input', function (): void {
-
-    expect(StringManipulation::nameFix('12345'))->toBe('12345');
-});
-
-test('name fix handles empty string correctly', function (): void {
-    // Lines 136, 167 mutations: EmptyStringToNotEmpty
-    // Test that preg_replace returning null is handled correctly
-    expect(StringManipulation::nameFix(''))->toBe('');
-});
-
-test('name fix handles mc prefix edge cases', function (): void {
-    // Line 144 mutation: BooleanAndToBooleanOr
-    // Test that both conditions must be true: contains 'mc' AND regex matches 'mc' without space
-
+    /**
+     * Applies the mc fix only when 'mc' is followed directly by a letter.
+     *
+     * Line 144 mutation: BooleanAndToBooleanOr. Both conditions must be true: contains 'mc' AND regex matches 'mc'
+     * without space.
+     *
+     * @throws ExpectationFailedException
+     */
     // Contains 'mc' but WITH space after it - should NOT trigger mcFix
-    expect(StringManipulation::nameFix('mc donald'))->toBe('Mc Donald');
-
+    #[Test]
+    #[TestWith(['mc donald', 'Mc Donald'])]
     // Contains 'mc' AND WITHOUT space after it - should trigger mcFix
-    expect(StringManipulation::nameFix('mcdonald'))->toBe('McDonald');
-
+    #[TestWith(['mcdonald', 'McDonald'])]
     // Does NOT contain 'mc' at all - should not trigger mcFix
-    expect(StringManipulation::nameFix('donald'))->toBe('Donald');
-});
+    #[TestWith(['donald', 'Donald'])]
+    // 'mc' after a letter is not a prefix, so it must not be split off (kills UnwrapArrayFilter)
+    #[TestWith(['amcx', 'Amcx'])]
+    public static function nameFixMcPrefixEdgeCases(string $input, string $expected): void
+    {
+        self::assertSame($expected, StringManipulation::nameFix($input));
+    }
 
-test('name fix handles mac prefix edge cases', function (): void {
-    // Line 151 mutation: BooleanAndToBooleanOr
-    // Test that both conditions must be true: contains 'mac' AND regex matches 'mac' without space
-
+    /**
+     * Applies the mac fix only when 'mac' is followed directly by a letter.
+     *
+     * Line 151 mutation: BooleanAndToBooleanOr. Both conditions must be true: contains 'mac' AND regex matches 'mac'
+     * without space.
+     *
+     * @throws ExpectationFailedException
+     */
     // Contains 'mac' but WITH space after it - should NOT trigger macFix
-    expect(StringManipulation::nameFix('mac donald'))->toBe('Mac Donald');
-
+    #[Test]
+    #[TestWith(['mac donald', 'Mac Donald'])]
     // Contains 'mac' AND WITHOUT space after it - should trigger macFix
-    expect(StringManipulation::nameFix('macdonald'))->toBe('MacDonald');
-
+    #[TestWith(['macdonald', 'MacDonald'])]
     // Does NOT contain 'mac' at all - should not trigger macFix
-    expect(StringManipulation::nameFix('donald'))->toBe('Donald');
-});
+    #[TestWith(['donald', 'Donald'])]
+    public static function macPrefixNeedsAdjacentLetter(string $input, string $expected): void
+    {
+        self::assertSame($expected, StringManipulation::nameFix($input));
+    }
 
-test('name fix handles name prefixes correctly', function (): void {
-    // Line 162 mutation: DecrementInteger
-    // Tests that the regex callback uses $matches[1] (captured group) not $matches[0] (full match)
-    // The regex pattern captures the prefix in group 1, and we need to lowercase only that group
-
+    /**
+     * Lowercases name particles such as van, von, der, de and la.
+     *
+     * Line 162 mutation: DecrementInteger. The regex callback must use $matches[1] (captured group), not $matches[0]
+     * (full match): the pattern captures the prefix in group 1, and only that group is lowercased.
+     *
+     * @throws ExpectationFailedException
+     */
     // Test van prefix
-    expect(StringManipulation::nameFix('VAN LIER'))->toBe('van Lier');
-    expect(StringManipulation::nameFix('Van Lier'))->toBe('van Lier');
-
+    #[Test]
+    #[TestWith(['VAN LIER', 'van Lier'])]
+    #[TestWith(['Van Lier', 'van Lier'])]
     // Test von prefix
-    expect(StringManipulation::nameFix('VON SMITH'))->toBe('von Smith');
-
+    #[TestWith(['VON SMITH', 'von Smith'])]
     // Test multiple prefixes
-    expect(StringManipulation::nameFix('Van Der Saar'))->toBe('van der Saar');
-    expect(StringManipulation::nameFix('De La Hoya'))->toBe('de la Hoya');
-});
+    #[TestWith(['Van Der Saar', 'van der Saar'])]
+    #[TestWith(['De La Hoya', 'de la Hoya'])]
+    public static function nameFixNamePrefixes(string $input, string $expected): void
+    {
+        self::assertSame($expected, StringManipulation::nameFix($input));
+    }
+}

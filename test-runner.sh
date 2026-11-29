@@ -76,6 +76,7 @@ main() {
             run_test "Security Check" "test-security" || ((failed++))
 
             run_test "Phan" "test-phan" || ((failed++))
+            run_test "Mago" "test-mago" || ((failed++))
 
             # Try to run optional tests
             print_status "info" "Running optional tests (may fail)..."

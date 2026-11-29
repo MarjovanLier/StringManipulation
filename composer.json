@@ -1,6 +1,6 @@
 {
   "name": "marjovanlier/stringmanipulation",
-  "description": "High-performance PHP 8.4+ string manipulation library featuring O(n) algorithms with up to 5x speed improvements. Provides Unicode-aware operations including searchWords(), nameFix(), utf8Ansi(), removeAccents(), and isValidDate() with comprehensive testing infrastructure.",
+  "description": "High-performance string manipulation library for PHP 8.4 to 8.6 featuring O(n) algorithms with up to 5x speed improvements. Provides Unicode-aware operations including searchWords(), nameFix(), utf8Ansi(), removeAccents(), and isValidDate() with comprehensive testing infrastructure.",
   "keywords": [
     "string manipulation",
     "performance",
@@ -43,45 +43,50 @@
   },
   "minimum-stability": "stable",
   "require": {
-    "php": "^8.4"
+    "php": "~8.4.0 || ~8.5.0 || ~8.6.0"
   },
   "require-dev": {
-    "enlightn/security-checker": ">=2.0",
-    "infection/infection": ">=0.31.2",
-    "laravel/pint": ">=1.24.0",
-    "pestphp/pest": "^4.1",
-    "pestphp/pest-plugin-drift": "^4.0",
-    "pestphp/pest-plugin-type-coverage": "^4.0",
-    "php-parallel-lint/php-parallel-lint": ">=1.4.0",
-    "phpmd/phpmd": ">=2.15",
-    "phpstan/extension-installer": ">=1.4.3",
-    "phpstan/phpstan": ">=2.1.22",
-    "phpstan/phpstan-strict-rules": ">=2.0.6",
-    "rector/rector": ">=2.1.4",
-    "rector/type-perfect": "^2.1",
+    "carthage-software/mago": "^1.61",
+    "infection/infection": "^0.35.14",
+    "laravel/pint": "^1.32.3",
+    "pestphp/pest": "^5.3.7",
+    "pestphp/pest-plugin-drift": "^5.0",
+    "pestphp/pest-plugin-type-coverage": "^5.1.1",
+    "phan/phan": "^6.0.11",
+    "php-parallel-lint/php-parallel-lint": "^1.4",
+    "phpmd/phpmd": "^3.0",
+    "phpstan/extension-installer": "^1.4.3",
+    "phpstan/phpstan": "^2.3.7",
+    "phpstan/phpstan-deprecation-rules": "^2.0.6",
+    "phpstan/phpstan-phpunit": "^2.1.4",
+    "phpstan/phpstan-strict-rules": "^2.1.2",
+    "rector/rector": "^2.9.2",
     "roave/security-advisories": "dev-latest",
-    "tomasvotruba/type-coverage": "^2.0"
+    "tomasvotruba/type-coverage": "^2.5.1",
+    "vimeo/psalm": "^7.24"
   },
   "scripts-descriptions": {
     "test:code-style": "Check code for stylistic consistency using Laravel Pint",
     "test:composer-validate": "Validate composer.json schema, dependencies, and configuration integrity with strict validation",
     "test:infection": "Run mutation testing using Pest's built-in mutation testing to verify test suite quality and effectiveness",
     "test:lint": "Perform syntax validation and identify deprecated PHP patterns across all source files",
-    "test:phan": "Execute Phan static analysis for type safety, dead code detection, and PHP compatibility validation",
-    "test:phpmd": "Analyse code complexity, design patterns, and identify potential bugs using PHP Mess Detector rules",
+    "test:mago": "Run the Mago linter and static analyser, plus the PHP 8.5+ deprecation rules at 8.6",
+    "test:phan":"Execute Phan static analysis for type safety, dead code detection, and PHP compatibility validation (ext-ast when loaded, otherwise the polyfill parser)",
+    "test:phpmd": "Analyse code complexity, design patterns, and identify potential bugs using PHP Mess Detector rules (single-threaded: the pdepend worker stream breaks on PHP 8.6 deprecation notices)",
     "test:phpstan": "Perform advanced static analysis with PHPStan for type checking, null safety, and logic validation",
     "test:pest": "Run comprehensive Pest test suite with mutation testing, strict type checking and edge case coverage",
     "test:psalm": "Execute Psalm static analysis for advanced type inference, purity checking, and security validation",
-    "test:rector": "Analyse code for modernisation opportunities and PHP 8.4+ feature adoption using Rector rules",
-    "test:vulnerabilities-check": "Scan all dependencies for known CVE vulnerabilities and security advisories using Enlightn Security Checker",
+    "test:rector": "Analyse code for modernisation opportunities and PHP 8.4 feature adoption using Rector rules",
+    "test:vulnerabilities-check": "Scan all dependencies for known CVE vulnerabilities and security advisories using Composer's audit command",
+    "benchmark": "Run one benchmark by name, or all of them: composer benchmark [name]",
     "fix:code-style": "Automatically fix code style issues with Pint",
     "fix:rector": "Apply Rector refactorings to improve code quality",
-    "analyse:all": "Run all static analysis tools (PHPStan, Psalm, Phan)"
+    "analyse:all": "Run all static analysis tools (PHPStan, Psalm, Phan, Mago)"
   },
   "scripts": {
     "post-update-cmd": [
       "composer validate --strict",
-      "security-checker security:check",
+      "@test:vulnerabilities-check",
       "composer outdated -D"
     ],
     "tests": [
@@ -93,23 +98,35 @@
       "@test:pest",
       "@test:infection",
       "@test:phpstan",
-      "@test:rector"
+      "@test:psalm",
+      "@test:mago",
+      "@test:rector",
+      "@test:phan"
     ],
     "test:code-style": "pint --test",
     "test:composer-validate": "composer validate --strict",
     "test:infection": "php -d zend_extension=xdebug -d xdebug.mode=coverage ./vendor/bin/pest --mutate --everything --parallel",
     "test:lint": "parallel-lint --exclude vendor --show-deprecated .",
-    "test:phan": "phan --no-progress-bar",
-    "test:phpmd": "phpmd src,tests text phpmd.xml",
+    "test:mago": [
+      "mago lint --minimum-fail-level note",
+      "mago analyze --minimum-fail-level note",
+      "mago --php-version 8.6.0 lint --minimum-fail-level note --only deprecated-cast,deprecated-shell-execute-string,deprecated-switch-semicolon"
+    ],
+    "test:phan": "phan --no-progress-bar --allow-polyfill-parser",
+    "test:phpmd": "phpmd analyze src tests --format text --ruleset phpmd.xml --strict --no-progress --threads 1",
     "test:phpstan": "phpstan analyse --memory-limit=-1 --no-progress --no-interaction",
     "test:pest": "pest --no-coverage",
-    "test:psalm": "psalm --no-cache --no-progress --show-info=false",
+    "test:psalm": "psalm --no-cache --no-progress --show-info=true",
     "test:rector": "rector --dry-run",
-    "test:vulnerabilities-check": "security-checker security:check",
+    "test:vulnerabilities-check": "composer audit",
+    "benchmark": "@php -d auto_prepend_file=vendor/autoload.php tests/Benchmark/run.php",
     "fix:code-style": "pint",
     "fix:rector": "rector",
     "analyse:all": [
-      "@test:phpstan"
+      "@test:phpstan",
+      "@test:psalm",
+      "@test:phan",
+      "@test:mago"
     ]
   }
 }

@@ -1,86 +1,124 @@
 <?php
 
 declare(strict_types=1);
+
+namespace MarjovanLier\StringManipulation\Tests\Unit;
+
 use MarjovanLier\StringManipulation\StringManipulation;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\TestWith;
+use PHPUnit\Framework\ExpectationFailedException;
+use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
- * @return array<array{string, string}>
+ * Tests for StringManipulation::utf8Ansi().
+ *
+ * @internal
  */
-dataset('utf8AnsiMappings', fn(): array => [
-    ['\u00c0', 'À'],
-    ['\u00c1', 'Á'],
-    ['\u00c2', 'Â'],
-    ['\u00c3', 'Ã'],
-    ['\u00c4', 'Ä'],
-    ['\u00c5', 'Å'],
-    ['\u00c6', 'Æ'],
-    ['\u00c7', 'Ç'],
-    ['\u00c8', 'È'],
-    ['\u00c9', 'É'],
-    ['\u00ca', 'Ê'],
-    ['\u00cb', 'Ë'],
-    ['\u00cc', 'Ì'],
-    ['\u00cd', 'Í'],
-    ['\u00ce', 'Î'],
-    ['\u00cf', 'Ï'],
-    ['\u00d1', 'Ñ'],
-    ['\u00d2', 'Ò'],
-    ['\u00d3', 'Ó'],
-    ['\u00d4', 'Ô'],
-    ['\u00d5', 'Õ'],
-    ['\u00d6', 'Ö'],
-    ['\u00d8', 'Ø'],
-    ['\u00d9', 'Ù'],
-    ['\u00da', 'Ú'],
-    ['\u00db', 'Û'],
-    ['\u00dc', 'Ü'],
-    ['\u00dd', 'Ý'],
-    ['\u00df', 'ß'],
-    ['\u00e0', 'à'],
-    ['\u00e1', 'á'],
-    ['\u00e2', 'â'],
-    ['\u00e3', 'ã'],
-    ['\u00e4', 'ä'],
-    ['\u00e5', 'å'],
-    ['\u00e6', 'æ'],
-    ['\u00e7', 'ç'],
-    ['\u00e8', 'è'],
-    ['\u00e9', 'é'],
-    ['\u00ea', 'ê'],
-    ['\u00eb', 'ë'],
-    ['\u00ec', 'ì'],
-    ['\u00ed', 'í'],
-    ['\u00ee', 'î'],
-    ['\u00ef', 'ï'],
-    ['\u00f0', 'ð'],
-    ['\u00f1', 'ñ'],
-    ['\u00f2', 'ò'],
-    ['\u00f3', 'ó'],
-    ['\u00f4', 'ô'],
-    ['\u00f5', 'õ'],
-    ['\u00f6', 'ö'],
-    ['\u00f8', 'ø'],
-    ['\u00f9', 'ù'],
-    ['\u00fa', 'ú'],
-    ['\u00fb', 'û'],
-    ['\u00fc', 'ü'],
-    ['\u00fd', 'ý'],
-    ['\u00ff', 'ÿ'],
-]);
+#[CoversClass(StringManipulation::class)]
+final class Utf8AnsiTest extends TestCase
+{
+    /**
+     * Converts each escaped UTF-8 sequence to its character.
+     *
+     * @throws ExpectationFailedException
+     */
+    #[Test]
+    #[TestWith(['\\u00c0', 'À'])]
+    #[TestWith(['\\u00c1', 'Á'])]
+    #[TestWith(['\\u00c2', 'Â'])]
+    #[TestWith(['\\u00c3', 'Ã'])]
+    #[TestWith(['\\u00c4', 'Ä'])]
+    #[TestWith(['\\u00c5', 'Å'])]
+    #[TestWith(['\\u00c6', 'Æ'])]
+    #[TestWith(['\\u00c7', 'Ç'])]
+    #[TestWith(['\\u00c8', 'È'])]
+    #[TestWith(['\\u00c9', 'É'])]
+    #[TestWith(['\\u00ca', 'Ê'])]
+    #[TestWith(['\\u00cb', 'Ë'])]
+    #[TestWith(['\\u00cc', 'Ì'])]
+    #[TestWith(['\\u00cd', 'Í'])]
+    #[TestWith(['\\u00ce', 'Î'])]
+    #[TestWith(['\\u00cf', 'Ï'])]
+    #[TestWith(['\\u00d1', 'Ñ'])]
+    #[TestWith(['\\u00d2', 'Ò'])]
+    #[TestWith(['\\u00d3', 'Ó'])]
+    #[TestWith(['\\u00d4', 'Ô'])]
+    #[TestWith(['\\u00d5', 'Õ'])]
+    #[TestWith(['\\u00d6', 'Ö'])]
+    #[TestWith(['\\u00d8', 'Ø'])]
+    #[TestWith(['\\u00d9', 'Ù'])]
+    #[TestWith(['\\u00da', 'Ú'])]
+    #[TestWith(['\\u00db', 'Û'])]
+    #[TestWith(['\\u00dc', 'Ü'])]
+    #[TestWith(['\\u00dd', 'Ý'])]
+    #[TestWith(['\\u00df', 'ß'])]
+    #[TestWith(['\\u00e0', 'à'])]
+    #[TestWith(['\\u00e1', 'á'])]
+    #[TestWith(['\\u00e2', 'â'])]
+    #[TestWith(['\\u00e3', 'ã'])]
+    #[TestWith(['\\u00e4', 'ä'])]
+    #[TestWith(['\\u00e5', 'å'])]
+    #[TestWith(['\\u00e6', 'æ'])]
+    #[TestWith(['\\u00e7', 'ç'])]
+    #[TestWith(['\\u00e8', 'è'])]
+    #[TestWith(['\\u00e9', 'é'])]
+    #[TestWith(['\\u00ea', 'ê'])]
+    #[TestWith(['\\u00eb', 'ë'])]
+    #[TestWith(['\\u00ec', 'ì'])]
+    #[TestWith(['\\u00ed', 'í'])]
+    #[TestWith(['\\u00ee', 'î'])]
+    #[TestWith(['\\u00ef', 'ï'])]
+    #[TestWith(['\\u00f0', 'ð'])]
+    #[TestWith(['\\u00f1', 'ñ'])]
+    #[TestWith(['\\u00f2', 'ò'])]
+    #[TestWith(['\\u00f3', 'ó'])]
+    #[TestWith(['\\u00f4', 'ô'])]
+    #[TestWith(['\\u00f5', 'õ'])]
+    #[TestWith(['\\u00f6', 'ö'])]
+    #[TestWith(['\\u00f8', 'ø'])]
+    #[TestWith(['\\u00f9', 'ù'])]
+    #[TestWith(['\\u00fa', 'ú'])]
+    #[TestWith(['\\u00fb', 'û'])]
+    #[TestWith(['\\u00fc', 'ü'])]
+    #[TestWith(['\\u00fd', 'ý'])]
+    #[TestWith(['\\u00ff', 'ÿ'])]
+    public static function utf8AnsiMapping(string $utf8, string $ansi): void
+    {
+        self::assertSame($ansi, StringManipulation::utf8Ansi($utf8));
+    }
 
-test('utf8 ansi mapping', function (string $utf8, string $ansi): void {
-    expect(StringManipulation::utf8Ansi($utf8))->toBe($ansi);
-})->with('utf8AnsiMappings');
+    /**
+     * Returns an empty string for an empty string.
+     *
+     * @throws ExpectationFailedException
+     */
+    #[Test]
+    public static function utf8AnsiEmptyString(): void
+    {
+        self::assertSame('', StringManipulation::utf8Ansi(''));
+    }
 
-test('utf8 ansi empty string', function (): void {
-    expect(StringManipulation::utf8Ansi(''))->toBe('');
-});
+    /**
+     * Returns an empty string for null input.
+     *
+     * @throws ExpectationFailedException
+     */
+    #[Test]
+    public static function utf8AnsiNullInput(): void
+    {
+        self::assertSame('', StringManipulation::utf8Ansi(value: null));
+    }
 
-test('utf8 ansi null input', function (): void {
-    expect(StringManipulation::utf8Ansi(null))->toBe('');
-});
-
-test('utf8 ansi with invalid character', function (): void {
-    $string = '\uZZZZ';
-    expect(StringManipulation::utf8Ansi($string))->toBe($string);
-});
+    /**
+     * Leaves an invalid escape sequence unchanged.
+     *
+     * @throws ExpectationFailedException
+     */
+    #[Test]
+    public static function utf8AnsiInvalidCharacter(): void
+    {
+        self::assertSame('\uZZZZ', StringManipulation::utf8Ansi('\uZZZZ'));
+    }
+}

@@ -15,7 +15,7 @@
 
 ## Introduction
 
-Welcome to the `StringManipulation` library, a high-performance PHP 8.4+ toolkit designed for complex and efficient
+Welcome to the `StringManipulation` library, a high-performance PHP 8.4 to 8.6 toolkit designed for complex and efficient
 string handling. Following a recent suite of O(n) optimisations, the library is now **2-5x faster**, making it one of
 the most powerful and reliable solutions for developers who require speed and precision in their PHP applications.
 
@@ -217,7 +217,7 @@ docker-compose run --rm test-infection    # Mutation testing
 
 ### Local Testing
 
-If you have a local PHP 8.4+ environment configured:
+If you have a local PHP 8.4, 8.5 or 8.6 environment configured:
 
 ```bash
 # Complete test suite
@@ -243,7 +243,7 @@ composer tests
 
 ## System Requirements
 
-- **PHP 8.4 or later** (strict typing enabled)
+- **PHP 8.4, 8.5 or 8.6** (strict typing enabled)
 - **`mbstring` extension** for multi-byte string operations
 - **`intl` extension** for internationalisation and advanced Unicode support
 - **Enabled `declare(strict_types=1);`** for robust type safety
