@@ -928,5 +928,322 @@
                 "result": false
             }
         ]
+    },
+    {
+        "testClass": "IsValidDateTest",
+        "test": "malformedDates",
+        "dataSet": 0,
+        "calls": [
+            {
+                "method": "isValidDate",
+                "arguments": [
+                    "2023-09-06 ",
+                    "Y-m-d"
+                ],
+                "result": false
+            }
+        ]
+    },
+    {
+        "testClass": "IsValidDateTest",
+        "test": "malformedDates",
+        "dataSet": 1,
+        "calls": [
+            {
+                "method": "isValidDate",
+                "arguments": [
+                    " 2023-09-06",
+                    "Y-m-d"
+                ],
+                "result": false
+            }
+        ]
+    },
+    {
+        "testClass": "IsValidDateTest",
+        "test": "malformedDates",
+        "dataSet": 2,
+        "calls": [
+            {
+                "method": "isValidDate",
+                "arguments": [
+                    "2023-09-06",
+                    ""
+                ],
+                "result": false
+            }
+        ]
+    },
+    {
+        "testClass": "IsValidDateTest",
+        "test": "malformedDates",
+        "dataSet": 3,
+        "calls": [
+            {
+                "method": "isValidDate",
+                "arguments": [
+                    "",
+                    "Y-m-d"
+                ],
+                "result": false
+            }
+        ]
+    },
+    {
+        "testClass": "IsValidDateTest",
+        "test": "malformedDates",
+        "dataSet": 4,
+        "calls": [
+            {
+                "method": "isValidDate",
+                "arguments": [
+                    "AM 12:00",
+                    "A g:i"
+                ],
+                "result": false
+            }
+        ]
+    },
+    {
+        "testClass": "IsValidDateTest",
+        "test": "malformedDates",
+        "dataSet": 5,
+        "calls": [
+            {
+                "method": "isValidDate",
+                "arguments": [
+                    "12:00 XM",
+                    "g:i A"
+                ],
+                "result": false
+            }
+        ]
+    },
+    {
+        "testClass": "IsValidDateTest",
+        "test": "malformedDates",
+        "dataSet": 6,
+        "calls": [
+            {
+                "method": "isValidDate",
+                "arguments": [
+                    "2023-13-01",
+                    "Y-m-d"
+                ],
+                "result": false
+            }
+        ]
+    },
+    {
+        "testClass": "IsValidDateTest",
+        "test": "malformedDates",
+        "dataSet": 7,
+        "calls": [
+            {
+                "method": "isValidDate",
+                "arguments": [
+                    "2023-00-10",
+                    "Y-m-d"
+                ],
+                "result": false
+            }
+        ]
+    },
+    {
+        "testClass": "IsValidDateTest",
+        "test": "malformedDates",
+        "dataSet": 8,
+        "calls": [
+            {
+                "method": "isValidDate",
+                "arguments": [
+                    "2023-01-00",
+                    "Y-m-d"
+                ],
+                "result": false
+            }
+        ]
+    },
+    {
+        "testClass": "IsValidDateTest",
+        "test": "malformedDates",
+        "dataSet": 9,
+        "calls": [
+            {
+                "method": "isValidDate",
+                "arguments": [
+                    "10000-01-01",
+                    "Y-m-d"
+                ],
+                "result": false
+            }
+        ]
+    },
+    {
+        "testClass": "IsValidDateTest",
+        "test": "malformedDates",
+        "dataSet": 10,
+        "calls": [
+            {
+                "method": "isValidDate",
+                "arguments": [
+                    "2023-1-1",
+                    "Y-m-d"
+                ],
+                "result": false
+            }
+        ]
+    },
+    {
+        "testClass": "IsValidDateTest",
+        "test": "malformedDates",
+        "dataSet": 11,
+        "calls": [
+            {
+                "method": "isValidDate",
+                "arguments": [
+                    {
+                        "bytes": "323032332d30392d3036ff"
+                    },
+                    "Y-m-d"
+                ],
+                "result": false
+            }
+        ]
+    },
+    {
+        "testClass": "IsValidDateTest",
+        "test": "malformedDates",
+        "dataSet": 12,
+        "calls": [
+            {
+                "method": "isValidDate",
+                "arguments": [
+                    "٢٠٢٣-09-06",
+                    "Y-m-d"
+                ],
+                "result": false
+            }
+        ]
+    },
+    {
+        "testClass": "IsValidDateTest",
+        "test": "formatWhitespace",
+        "dataSet": 0,
+        "calls": [
+            {
+                "method": "isValidDate",
+                "arguments": [
+                    "2023 ",
+                    "Y "
+                ],
+                "result": true
+            }
+        ]
+    },
+    {
+        "testClass": "IsValidDateTest",
+        "test": "formatWhitespace",
+        "dataSet": 1,
+        "calls": [
+            {
+                "method": "isValidDate",
+                "arguments": [
+                    " 2023",
+                    " Y"
+                ],
+                "result": true
+            }
+        ]
+    },
+    {
+        "testClass": "IsValidDateTest",
+        "test": "formatWhitespace",
+        "dataSet": 2,
+        "calls": [
+            {
+                "method": "isValidDate",
+                "arguments": [
+                    "2023",
+                    "Y "
+                ],
+                "result": false
+            }
+        ]
+    },
+    {
+        "testClass": "IsValidDateTest",
+        "test": "formatWhitespace",
+        "dataSet": 3,
+        "calls": [
+            {
+                "method": "isValidDate",
+                "arguments": [
+                    "  ",
+                    "  "
+                ],
+                "result": false
+            }
+        ]
+    },
+    {
+        "testClass": "IsValidDateTest",
+        "test": "formatWhitespace",
+        "dataSet": 4,
+        "calls": [
+            {
+                "method": "isValidDate",
+                "arguments": [
+                    "12   ",
+                    "s   "
+                ],
+                "result": false
+            }
+        ]
+    },
+    {
+        "testClass": "IsValidDateTest",
+        "test": "formatWhitespace",
+        "dataSet": 5,
+        "calls": [
+            {
+                "method": "isValidDate",
+                "arguments": [
+                    "2023\t09",
+                    "Y m"
+                ],
+                "result": false
+            }
+        ]
+    },
+    {
+        "testClass": "IsValidDateTest",
+        "test": "formatWhitespace",
+        "dataSet": 6,
+        "calls": [
+            {
+                "method": "isValidDate",
+                "arguments": [
+                    "2023  09",
+                    "Y m"
+                ],
+                "result": false
+            }
+        ]
+    },
+    {
+        "testClass": "IsValidDateTest",
+        "test": "formatWhitespace",
+        "dataSet": 7,
+        "calls": [
+            {
+                "method": "isValidDate",
+                "arguments": [
+                    "2023 09",
+                    "Y  m"
+                ],
+                "result": false
+            }
+        ]
     }
 ]

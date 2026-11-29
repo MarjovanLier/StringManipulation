@@ -53,4 +53,21 @@ final class TrimTest extends TestCase
     {
         self::assertSame($expected, StringManipulation::trim($input, $characters));
     }
+
+    /**
+     * Trims bytes, not characters: a list with a multi-byte character can cut another character
+     * in half, and an empty list trims nothing.
+     *
+     * @throws ExpectationFailedException
+     */
+    #[Test]
+    #[TestWith(["\xFFhello\xFF", "\xFF", 'hello'])]
+    #[TestWith(["\u{E9}x\u{E9}", "\u{E9}", 'x'])]
+    #[TestWith(["x\u{A9}", "\u{E9}", "x\xC2"])]
+    #[TestWith(['', '', ''])]
+    #[TestWith(['hello', '', 'hello'])]
+    public static function trimBytes(string $input, string $characters, string $expected): void
+    {
+        self::assertSame($expected, StringManipulation::trim($input, $characters));
+    }
 }

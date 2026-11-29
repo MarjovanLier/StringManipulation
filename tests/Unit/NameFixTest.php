@@ -162,4 +162,27 @@ final class NameFixTest extends TestCase
     {
         self::assertSame($expected, StringManipulation::nameFix($input));
     }
+
+    /**
+     * Handles whitespace, case and byte input: tabs are trimmed, space runs shrink, particles
+     * after a hyphen stay lowercase, an apostrophe does not start a word, both prefixes can occur
+     * in one name, and invalid UTF-8 blocks the prefix fix.
+     *
+     * @throws ExpectationFailedException
+     */
+    #[Test]
+    #[TestWith(["\tmcdonald\t", 'McDonald'])]
+    #[TestWith(['van  der   berg', 'van der Berg'])]
+    #[TestWith(['MCDONALD-VAN DER BERG', 'McDonald-van der Berg'])]
+    #[TestWith(["o'neill", "O'neill"])]
+    #[TestWith(['de-la-cruz', 'de-la-Cruz'])]
+    #[TestWith(['mcmac', 'McMac'])]
+    #[TestWith(['macmc', 'MacMc'])]
+    #[TestWith(['le du', 'le du'])]
+    #[TestWith(['  ', ''])]
+    #[TestWith(["\xFFmcdonald", "\xFFmcdonald"])]
+    public static function nameFixWhitespaceCaseAndBytes(string $input, string $expected): void
+    {
+        self::assertSame($expected, StringManipulation::nameFix($input));
+    }
 }

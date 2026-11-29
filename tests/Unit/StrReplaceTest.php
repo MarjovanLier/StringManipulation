@@ -184,4 +184,21 @@ final class StrReplaceTest extends TestCase
     ): void {
         self::assertSame($expected, StringManipulation::strReplace($search, $replace, $subject));
     }
+
+    /**
+     * Works on bytes and never scans its output again: an empty subject or replacement, a
+     * replacement that makes a new match, invalid UTF-8 and a multi-byte search.
+     *
+     * @throws ExpectationFailedException
+     */
+    #[Test]
+    #[TestWith(['', '', '', ''])]
+    #[TestWith(['a', '', 'aaa', ''])]
+    #[TestWith(['aa', 'a', 'aaaa', 'aa'])]
+    #[TestWith(["\xFF", 'x', "a\xFFb", 'axb'])]
+    #[TestWith(["\u{E9}", 'e', "caf\u{E9}", 'cafe'])]
+    public static function byteEdgeCases(string $search, string $replace, string $subject, string $expected): void
+    {
+        self::assertSame($expected, StringManipulation::strReplace($search, $replace, $subject));
+    }
 }

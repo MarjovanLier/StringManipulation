@@ -388,5 +388,89 @@
                 "result": "cc"
             }
         ]
+    },
+    {
+        "testClass": "StrReplaceTest",
+        "test": "byteEdgeCases",
+        "dataSet": 0,
+        "calls": [
+            {
+                "method": "strReplace",
+                "arguments": [
+                    "",
+                    "",
+                    ""
+                ],
+                "result": ""
+            }
+        ]
+    },
+    {
+        "testClass": "StrReplaceTest",
+        "test": "byteEdgeCases",
+        "dataSet": 1,
+        "calls": [
+            {
+                "method": "strReplace",
+                "arguments": [
+                    "a",
+                    "",
+                    "aaa"
+                ],
+                "result": ""
+            }
+        ]
+    },
+    {
+        "testClass": "StrReplaceTest",
+        "test": "byteEdgeCases",
+        "dataSet": 2,
+        "calls": [
+            {
+                "method": "strReplace",
+                "arguments": [
+                    "aa",
+                    "a",
+                    "aaaa"
+                ],
+                "result": "aa"
+            }
+        ]
+    },
+    {
+        "testClass": "StrReplaceTest",
+        "test": "byteEdgeCases",
+        "dataSet": 3,
+        "calls": [
+            {
+                "method": "strReplace",
+                "arguments": [
+                    {
+                        "bytes": "ff"
+                    },
+                    "x",
+                    {
+                        "bytes": "61ff62"
+                    }
+                ],
+                "result": "axb"
+            }
+        ]
+    },
+    {
+        "testClass": "StrReplaceTest",
+        "test": "byteEdgeCases",
+        "dataSet": 4,
+        "calls": [
+            {
+                "method": "strReplace",
+                "arguments": [
+                    "é",
+                    "e",
+                    "café"
+                ],
+                "result": "cafe"
+            }
+        ]
     }
 ]

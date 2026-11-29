@@ -502,5 +502,139 @@
                 "result": "hello world"
             }
         ]
+    },
+    {
+        "testClass": "SearchWordsTest",
+        "test": "searchWordsByteEdgeCases",
+        "dataSet": 0,
+        "calls": [
+            {
+                "method": "searchWords",
+                "arguments": [
+                    {
+                        "bytes": "fffe"
+                    }
+                ],
+                "result": {
+                    "bytes": "fffe"
+                }
+            }
+        ]
+    },
+    {
+        "testClass": "SearchWordsTest",
+        "test": "searchWordsByteEdgeCases",
+        "dataSet": 1,
+        "calls": [
+            {
+                "method": "searchWords",
+                "arguments": [
+                    {
+                        "bytes": "436166c3"
+                    }
+                ],
+                "result": {
+                    "bytes": "636166c3"
+                }
+            }
+        ]
+    },
+    {
+        "testClass": "SearchWordsTest",
+        "test": "searchWordsByteEdgeCases",
+        "dataSet": 2,
+        "calls": [
+            {
+                "method": "searchWords",
+                "arguments": [
+                    "\u0000hello\u0000"
+                ],
+                "result": "hello"
+            }
+        ]
+    },
+    {
+        "testClass": "SearchWordsTest",
+        "test": "searchWordsByteEdgeCases",
+        "dataSet": 3,
+        "calls": [
+            {
+                "method": "searchWords",
+                "arguments": [
+                    "\fhello"
+                ],
+                "result": "\fhello"
+            }
+        ]
+    },
+    {
+        "testClass": "SearchWordsTest",
+        "test": "searchWordsByteEdgeCases",
+        "dataSet": 4,
+        "calls": [
+            {
+                "method": "searchWords",
+                "arguments": [
+                    "tab\there"
+                ],
+                "result": "tab\there"
+            }
+        ]
+    },
+    {
+        "testClass": "SearchWordsTest",
+        "test": "searchWordsByteEdgeCases",
+        "dataSet": 5,
+        "calls": [
+            {
+                "method": "searchWords",
+                "arguments": [
+                    "   "
+                ],
+                "result": ""
+            }
+        ]
+    },
+    {
+        "testClass": "SearchWordsTest",
+        "test": "searchWordsByteEdgeCases",
+        "dataSet": 6,
+        "calls": [
+            {
+                "method": "searchWords",
+                "arguments": [
+                    "A__B"
+                ],
+                "result": "a b"
+            }
+        ]
+    },
+    {
+        "testClass": "SearchWordsTest",
+        "test": "searchWordsByteEdgeCases",
+        "dataSet": 7,
+        "calls": [
+            {
+                "method": "searchWords",
+                "arguments": [
+                    "a   b"
+                ],
+                "result": "a b"
+            }
+        ]
+    },
+    {
+        "testClass": "SearchWordsTest",
+        "test": "searchWordsByteEdgeCases",
+        "dataSet": 8,
+        "calls": [
+            {
+                "method": "searchWords",
+                "arguments": [
+                    "“Quoted”"
+                ],
+                "result": "quoted"
+            }
+        ]
     }
 ]

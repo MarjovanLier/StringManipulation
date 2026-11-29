@@ -127,4 +127,50 @@ final class IsValidDateTest extends TestCase
     {
         self::assertFalse(StringManipulation::isValidDate($date, $format));
     }
+
+    /**
+     * Rejects malformed input: extra or missing characters, a meridian before the hour, an
+     * unknown meridian, out-of-range or unpadded fields, a five-digit year, invalid UTF-8 and
+     * non-ASCII digits.
+     *
+     * @throws ExpectationFailedException
+     */
+    #[Test]
+    #[TestWith(['2023-09-06 ', 'Y-m-d'])]
+    #[TestWith([' 2023-09-06', 'Y-m-d'])]
+    #[TestWith(['2023-09-06', ''])]
+    #[TestWith(['', 'Y-m-d'])]
+    #[TestWith(['AM 12:00', 'A g:i'])]
+    #[TestWith(['12:00 XM', 'g:i A'])]
+    #[TestWith(['2023-13-01', 'Y-m-d'])]
+    #[TestWith(['2023-00-10', 'Y-m-d'])]
+    #[TestWith(['2023-01-00', 'Y-m-d'])]
+    #[TestWith(['10000-01-01', 'Y-m-d'])]
+    #[TestWith(['2023-1-1', 'Y-m-d'])]
+    #[TestWith(["2023-09-06\xFF", 'Y-m-d'])]
+    #[TestWith(["\u{662}\u{660}\u{662}\u{663}-09-06", 'Y-m-d'])]
+    public static function malformedDates(string $date, string $format): void
+    {
+        self::assertFalse(StringManipulation::isValidDate($date, $format));
+    }
+
+    /**
+     * Reads a space in the format as any run of whitespace, and rejects input that ends before
+     * the format does. Only a single space comes back from formatting, so other whitespace fails.
+     *
+     * @throws ExpectationFailedException
+     */
+    #[Test]
+    #[TestWith(['2023 ', 'Y ', true])]
+    #[TestWith([' 2023', ' Y', true])]
+    #[TestWith(['2023', 'Y ', false])]
+    #[TestWith(['  ', '  ', false])]
+    #[TestWith(['12   ', 's   ', false])]
+    #[TestWith(["2023\t09", 'Y m', false])]
+    #[TestWith(['2023  09', 'Y m', false])]
+    #[TestWith(['2023 09', 'Y  m', false])]
+    public static function formatWhitespace(string $date, string $format, bool $expected): void
+    {
+        self::assertSame($expected, StringManipulation::isValidDate($date, $format));
+    }
 }

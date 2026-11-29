@@ -866,5 +866,75 @@
                 "result": ""
             }
         ]
+    },
+    {
+        "testClass": "Utf8AnsiTest",
+        "test": "utf8AnsiEscapeEdgeCases",
+        "dataSet": 0,
+        "calls": [
+            {
+                "method": "utf8Ansi",
+                "arguments": [
+                    "\\u00E9"
+                ],
+                "result": "\\u00E9"
+            }
+        ]
+    },
+    {
+        "testClass": "Utf8AnsiTest",
+        "test": "utf8AnsiEscapeEdgeCases",
+        "dataSet": 1,
+        "calls": [
+            {
+                "method": "utf8Ansi",
+                "arguments": [
+                    "\\u00e"
+                ],
+                "result": "\\u00e"
+            }
+        ]
+    },
+    {
+        "testClass": "Utf8AnsiTest",
+        "test": "utf8AnsiEscapeEdgeCases",
+        "dataSet": 2,
+        "calls": [
+            {
+                "method": "utf8Ansi",
+                "arguments": [
+                    "\\\\u00e9"
+                ],
+                "result": "\\é"
+            }
+        ]
+    },
+    {
+        "testClass": "Utf8AnsiTest",
+        "test": "utf8AnsiEscapeEdgeCases",
+        "dataSet": 3,
+        "calls": [
+            {
+                "method": "utf8Ansi",
+                "arguments": [
+                    "x\\u00c9y"
+                ],
+                "result": "xÉy"
+            }
+        ]
+    },
+    {
+        "testClass": "Utf8AnsiTest",
+        "test": "utf8AnsiEscapeEdgeCases",
+        "dataSet": 4,
+        "calls": [
+            {
+                "method": "utf8Ansi",
+                "arguments": [
+                    ""
+                ],
+                "result": ""
+            }
+        ]
     }
 ]

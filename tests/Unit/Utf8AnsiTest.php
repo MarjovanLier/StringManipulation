@@ -121,4 +121,21 @@ final class Utf8AnsiTest extends TestCase
     {
         self::assertSame('\uZZZZ', StringManipulation::utf8Ansi('\uZZZZ'));
     }
+
+    /**
+     * Converts only the exact lowercase escapes: uppercase hex digits and a cut-off escape stay,
+     * and an escape inside text or after another backslash still converts.
+     *
+     * @throws ExpectationFailedException
+     */
+    #[Test]
+    #[TestWith(["\x5Cu00E9", "\x5Cu00E9"])]
+    #[TestWith(["\x5Cu00e", "\x5Cu00e"])]
+    #[TestWith(["\x5C\x5Cu00e9", "\x5C\u{E9}"])]
+    #[TestWith(["x\x5Cu00c9y", "x\u{C9}y"])]
+    #[TestWith(['', ''])]
+    public static function utf8AnsiEscapeEdgeCases(string $input, string $expected): void
+    {
+        self::assertSame($expected, StringManipulation::utf8Ansi($input));
+    }
 }

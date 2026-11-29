@@ -614,5 +614,83 @@
                 "result": "uuuu"
             }
         ]
+    },
+    {
+        "testClass": "RemoveAccentsTest",
+        "test": "removeAccentsByteEdgeCases",
+        "dataSet": 0,
+        "calls": [
+            {
+                "method": "removeAccents",
+                "arguments": [
+                    {
+                        "bytes": "c3"
+                    }
+                ],
+                "result": {
+                    "bytes": "c3"
+                }
+            }
+        ]
+    },
+    {
+        "testClass": "RemoveAccentsTest",
+        "test": "removeAccentsByteEdgeCases",
+        "dataSet": 1,
+        "calls": [
+            {
+                "method": "removeAccents",
+                "arguments": [
+                    {
+                        "bytes": "c3a9ff"
+                    }
+                ],
+                "result": {
+                    "bytes": "65ff"
+                }
+            }
+        ]
+    },
+    {
+        "testClass": "RemoveAccentsTest",
+        "test": "removeAccentsByteEdgeCases",
+        "dataSet": 2,
+        "calls": [
+            {
+                "method": "removeAccents",
+                "arguments": [
+                    "a  b"
+                ],
+                "result": "a b"
+            }
+        ]
+    },
+    {
+        "testClass": "RemoveAccentsTest",
+        "test": "removeAccentsByteEdgeCases",
+        "dataSet": 3,
+        "calls": [
+            {
+                "method": "removeAccents",
+                "arguments": [
+                    "a   b"
+                ],
+                "result": "a  b"
+            }
+        ]
+    },
+    {
+        "testClass": "RemoveAccentsTest",
+        "test": "removeAccentsByteEdgeCases",
+        "dataSet": 4,
+        "calls": [
+            {
+                "method": "removeAccents",
+                "arguments": [
+                    ""
+                ],
+                "result": ""
+            }
+        ]
     }
 ]
