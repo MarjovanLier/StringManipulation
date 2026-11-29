@@ -2,14 +2,14 @@
 # yaml-language-server: $schema=https://docs.coderabbit.ai/schema/schema.v2.json
 
 # CodeRabbit Configuration
-# StringManipulation PHP 8.4+ Library
-# Enforces strict quality standards: PHPStan MAX, SOLID principles, PER-CS2.0
+# StringManipulation Library (PHP 8.4 to 8.6)
+# Enforces strict quality standards: PHPStan MAX, SOLID principles, PER-CS 3.0
 
 # Language and Tone
 language: en-ZA
 early_access: true
 tone_instructions: >-
-  Expert PHP reviewer proficient in PER Coding Style 2.0, SOLID, and FOOP.
+  Expert PHP reviewer proficient in PER Coding Style 3.0, SOLID, and FOOP.
   Advise on immutable data, pure functions, and functional composition.
   Provide concise, actionable feedback.
 
@@ -51,7 +51,7 @@ reviews:
   path_instructions:
     - path: "**/*.php"
       instructions: |
-        Review PHP code for adherence to PER Coding Style 2.0 guidelines.
+        Review PHP code for adherence to PER Coding Style 3.0 guidelines.
         Ensure proper namespace usage, code organisation, and separation
         of concerns. Verify that SOLID principles are followed and
         encourage FOOP techniques (such as immutable data, pure functions,
@@ -64,7 +64,7 @@ reviews:
         - Final classes with static methods where appropriate
         - Comprehensive docblocks with @param, @return, and @example tags
         - No methods exceeding 100 lines (PHPMD rule)
-        - PHP 8.4+ features and patterns
+        - PHP 8.4 features and patterns (supported range 8.4 to 8.6)
         - Proper error handling and null safety
 
     - path: "tests/**/*.php"
@@ -153,8 +153,9 @@ reviews:
     phpmd:
       enabled: true
 
+    # PHP_CodeSniffer has no PER standard; Pint (pint.json) is the single PER checker.
     phpcs:
-      enabled: true
+      enabled: false
 
     # Security and quality tools
     gitleaks:
@@ -228,7 +229,7 @@ code_generation:
           Add @throws for exceptions.
           Add @example tags demonstrating usage.
           Reference related documentation with @see tags.
-          Follow PER Coding Style 2.0 conventions.
+          Follow PER Coding Style 3.0 conventions.
 
   # Unit Test Generation
   unit_tests:

@@ -42,13 +42,13 @@
 # CONFIGURATION FILES
 # ========================================
 !phpunit.xml
-!phpcs.xml
 !phpstan.neon
 !psalm.xml
 !phpmd.xml
 !pint.json
 !rector.php
 !infection.json5
+!mago.toml
 
 # ========================================
 # CI/CD & GITHUB

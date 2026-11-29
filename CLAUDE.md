@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-High-performance PHP 8.4+ string manipulation library with zero production dependencies. Single final class (`StringManipulation`) exposing static methods optimised with pre-computed character mappings for O(1) lookups via `strtr()`.
+High-performance string manipulation library for PHP 8.4, 8.5 and 8.6 (8.4 is the syntax floor) with zero production dependencies. Single final class (`StringManipulation`) exposing static methods optimised with pre-computed character mappings for O(1) lookups via `strtr()`.
 
 ## Build & Test Commands
 
@@ -19,7 +19,8 @@ High-performance PHP 8.4+ string manipulation library with zero production depen
 | Code style fix | `docker-compose run --rm tests ./vendor/bin/pint` | `composer fix:code-style` |
 | PHPStan | `docker-compose run --rm test-phpstan` | `composer test:phpstan` |
 | Psalm | `docker-compose run --rm test-psalm` | `composer test:psalm` |
-| Phan | `docker-compose run --rm test-phan` | `composer test:phan` |
+| Phan (needs ext-ast) | `docker-compose run --rm test-phan` | `composer test:phan` |
+| Mago lint + analyse | `docker-compose run --rm test-mago` | `composer test:mago` |
 | PHPMD | `docker-compose run --rm test-phpmd` | `composer test:phpmd` |
 | Mutation testing | `docker-compose run --rm test-infection` | `composer test:infection` |
 | Rector (dry-run) | `docker-compose run --rm test-rector` | `composer test:rector` |
@@ -33,14 +34,14 @@ High-performance PHP 8.4+ string manipulation library with zero production depen
 ```
 src/
 ├── StringManipulation.php    # Single final class, all public static methods
-├── AccentNormalization.php   # Trait: SEARCH_WORDS_MAPPING + ACCENT_MAPPING constants
-└── UnicodeMappings.php       # Trait: UTF8_ANSI2 constant
+├── AccentNormalization.php   # @internal class: SEARCH_WORDS_MAPPING + ACCENT_MAPPING constants
+└── UnicodeMappings.php       # @internal class: UTF8_ANSI2 constant
 ```
 
-- **StringManipulation** uses two traits purely as constant containers for pre-computed character mapping arrays
+- **StringManipulation** reads two `@internal` final classes that only hold the pre-computed character mapping arrays (classes, not traits: Phan does not count a trait constant read through `self::` as a reference)
 - All methods are static; the class is never instantiated
 - Performance comes from `strtr()` with pre-computed array constants (hash table O(1) lookups) and single-pass algorithms
-- The traits exist to keep the ~600 lines of mapping data separate from the ~400 lines of logic
+- The constant classes exist to keep the ~600 lines of mapping data separate from the ~400 lines of logic
 
 ### Public API (7 methods)
 
@@ -51,16 +52,12 @@ src/
 | `removeAccents(string)` | Strip diacritics preserving case |
 | `utf8Ansi(?string)` | Convert UTF-8 to ANSI equivalents |
 | `isValidDate(string, string)` | Validate date string against format with logical checks |
-| `strReplace(...)` | Optimised replacement (uses `strtr()` for single-char) |
+| `strReplace(...)` | Typed wrapper around `str_replace()` |
 | `trim(string, string)` | Stricter trim |
 
 ## Static Analysis Levels
 
-All analysers run at their strictest settings:
-- **PHPStan**: Level MAX with strict rules, type-perfect, 95%+ type coverage
-- **Psalm**: Level 1, taint analysis enabled, 99.95% type coverage
-- **Phan**: All strict checking flags enabled, 11 quality plugins
-- **PHPMD**: Max 100 lines/method, max 15 public methods/class
+Every analyser runs at its strictest setting over `src/` and `tests/`, with no suppressions, baselines or ignore lists. The config files hold the detail and the reason for each cross-tool choice: `phpstan.neon`, `psalm.xml`, `.phan/config.php`, `mago.toml`, `phpmd.xml`, `rector.php`, `pint.json`. Fix a finding in code; never silence it.
 
 ## Code Conventions
 
@@ -69,12 +66,12 @@ All analysers run at their strictest settings:
 - Typed constants: `private const array NAME = []`
 - Comprehensive docblocks with `@param`, `@return`, `@example` on public methods
 - `#[\SensitiveParameter]` attribute on parameters containing personal data
-- Code style: Laravel Pint with PER (PHP Evolving Rules) preset
+- Code style: Laravel Pint, the single formatter: the `per` preset (latest PER Coding Style, 3.0) plus `@PER-CS:risky` and function, constant and class imports
 - South African English in documentation (organisation, colour, centre)
 
 ## Test Organisation
 
-Tests live in `tests/Unit/` using Pest v4 syntax (`test('...', fn() => expect(...)->toBe(...))`).
+Tests live in `tests/Unit/` as final PHPUnit classes with `public static` test methods, `self::assert*()` calls and `#[TestWith]` data; Pest is only the runner. Phan rejects non-static test methods, Pest forbids static closures, and PHPStan's PHPUnit extension misreports static methods fed by `#[DataProvider]`, so this is the one shape every tool accepts. `tests/Unit/TrimTest.php` is the reference.
 
 Tests are split by method and concern: `NameFixTest`, `NameFixEdgeCasesTest`, `NameFixNegativeFlowTest`, `NameFixSpecialCharactersTest`, etc. Bug regressions get dedicated test files (e.g., `ArrayCombineValidationBugFixTest`, `UppercaseAccentMappingBugFixTest`).
 
@@ -82,4 +79,4 @@ Mutation testing target MSI: 88%.
 
 ## CI
 
-GitHub Actions runs the test matrix against PHP 8.4 and 8.5 with vulnerability scanning (osv-scanner + Enlightn).
+GitHub Actions runs the test matrix against PHP 8.4, 8.5 and 8.6 with vulnerability scanning (osv-scanner + `composer audit`).

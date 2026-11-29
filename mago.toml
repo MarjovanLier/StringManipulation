@@ -1,0 +1,114 @@
+#:schema https://mago.carthage.software/1.61.0/schema.json
+# For full documentation, see https://mago.carthage.software/1.61.0/en/tools/overview/
+version = "1"
+# The supported floor: rules must not suggest syntax that 8.4 cannot parse.
+php-version = "8.4.0"
+
+[source]
+workspace = "."
+paths = ["src", "tests"]
+includes = ["vendor"]
+excludes = []
+
+[source.glob]
+literal-separator = true
+
+[formatter]
+preset = "default"
+
+# Every rule is on at its default options, matching `mago lint --pedantic`. The PSL, Laravel,
+# Symfony and WordPress integrations are not listed: this library depends on none of them.
+# Tests are PHPUnit classes (Pest is only the runner), so the Pest integration does not apply.
+[linter]
+integrations = ["phpunit"]
+
+[linter.rules]
+ambiguous-constant-access = { enabled = true }
+ambiguous-function-call = { enabled = true }
+assertion-style = { style = "self" }
+cyclomatic-complexity = { enabled = true }
+deprecated-cast = { enabled = true }
+deprecated-shell-execute-string = { enabled = true }
+deprecated-switch-semicolon = { enabled = true }
+disallowed-type-instantiation = { enabled = true }
+kan-defect = { enabled = true }
+literal-named-argument = { enabled = true }
+method-name = { enabled = true }
+missing-docs = { enabled = true }
+no-alternative-syntax = { enabled = true }
+no-array-accumulation-in-loop = { enabled = true }
+no-assign-in-argument = { enabled = true }
+no-dead-store = { enabled = true }
+no-fully-qualified-global-class-like = { enabled = true }
+no-fully-qualified-global-constant = { enabled = true }
+no-fully-qualified-global-function = { enabled = true }
+no-inline = { enabled = true }
+no-is-null = { enabled = true }
+no-isset = { enabled = true }
+no-iterator-to-array-in-foreach = { enabled = true }
+no-literal-namespace-string = { enabled = true }
+no-negated-ternary = { enabled = true }
+no-null-property-init = { enabled = true }
+no-parameter-shadowing = { enabled = true }
+no-redundant-else = { enabled = true }
+no-redundant-variable = { enabled = true }
+no-short-bool-cast = { enabled = true }
+no-side-effects-with-declarations = { enabled = true }
+no-unused-closure-capture = { enabled = true }
+no-unused-global = { enabled = true }
+no-unused-static = { enabled = true }
+prefer-array-spread = { enabled = true }
+prefer-datetimeimmutable-create-from-timestamp = { enabled = true }
+prefer-early-return = { enabled = true }
+prefer-explode-over-preg-split = { enabled = true }
+prefer-self = { enabled = true }
+prefer-self-return-type = { enabled = true }
+prefer-test-attribute = { enabled = true }
+property-name = { enabled = true }
+redundant-static = { enabled = true }
+require-namespace = { enabled = true }
+sorted-integer-keys = { enabled = true }
+string-style = { enabled = true }
+switch-continue-to-break = { enabled = true }
+too-many-methods = { enabled = true }
+use-specific-expectations = { enabled = true }
+variable-name = { enabled = true }
+# The phpforge language server rejects Yoda comparisons, so both tools enforce the regular order.
+yoda-conditions = { enabled = true, mode = "deny" }
+
+[analyzer]
+plugins = []
+minimum-fail-level = "Note"
+find-unused-definitions = true
+find-unused-expressions = true
+find-overly-wide-return-types = true
+find-overly-wide-throw-types = true
+find-unused-parameters = true
+analyze-dead-code = true
+memoize-properties = true
+allow-array-truthy-operand = false
+allow-operator-overloading = false
+allow-implicit-pipe-callable-types = false
+allow-side-effects-in-conditions = false
+trust-existence-checks = false
+check-throws = true
+check-dead-catch = true
+check-throw-type-covariance = true
+# Only Error is unchecked, as in PHPStan.
+unchecked-exceptions = ["Error"]
+unchecked-exception-classes = []
+check-missing-override = true
+check-missing-type-hints = true
+check-closure-missing-type-hints = true
+check-arrow-function-missing-type-hints = true
+check-property-initialization = true
+check-use-statements = true
+check-experimental = true
+check-name-casing = true
+enforce-class-finality = true
+require-api-or-internal = true
+strict-list-index-checks = true
+strict-array-index-existence = true
+no-boolean-literal-comparison = true
+# Gives PHP's predefined globals, $argv included, their real types instead of mixed.
+register-super-globals = true

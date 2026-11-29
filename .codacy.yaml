@@ -1,17 +1,11 @@
 ---
-# Codacy configuration to align with PER 2.0 coding standard
+# Codacy configuration. Pint (pint.json) is the single PER coding-style checker, so Codacy
+# runs no PHP_CodeSniffer or php-cs-fixer engine.
 engines:
-  # Try to use PHP_CodeSniffer with our custom config
-  phpcodesniffer:
-    enabled: true
-    config: phpcs.xml
-  # Also try php-cs-fixer if supported
-  php-cs-fixer:
-    enabled: true
-    config: .php-cs-fixer.php
-  # Disable other style checkers
+  # PHPMD with every ruleset, as in phpmd.xml
   phpmd:
-    enabled: false
+    enabled: true
+    config: phpmd.xml
   # Keep duplication detection
   duplication:
     enabled: true
@@ -25,12 +19,10 @@ exclude_paths:
   - '.github/**'
   - 'docker/**'
   - 'node_modules/**'
-  - 'tests/Benchmark/**'
   - '*.md'
   - '*.sh'
   - '*.yml'
   - '*.yaml'
   - 'Dockerfile'
-  - '.php-cs-fixer.cache'
   - 'composer.lock'
   - 'package-lock.json'

@@ -4,22 +4,37 @@ declare(strict_types=1);
 
 namespace MarjovanLier\StringManipulation\Tests\Benchmark;
 
-require_once __DIR__ . '/../../vendor/autoload.php';
-
 use MarjovanLier\StringManipulation\StringManipulation;
+
+use function array_fill;
+use function microtime;
+use function number_format;
+use function sprintf;
+use function str_repeat;
+use function str_replace;
+use function strlen;
+use function substr;
+use function ucwords;
 
 /**
  * Performance benchmark for searchWords().
  *
- * Run with: php tests/Benchmark/SearchWordsBenchmark.php
+ * Run with: composer benchmark search-words
+ * In Docker: docker-compose run --rm tests composer benchmark search-words
  *
- * @psalm-suppress UnusedVariable
+ * @internal
  */
-final class SearchWordsBenchmark
+final readonly class SearchWordsBenchmark
 {
+    /**
+     * Untimed calls per string before measurement starts
+     */
     private const int WARMUP = 100;
 
-    private const int ITERATIONS = 20000;
+    /**
+     * Timed calls per string
+     */
+    private const int ITERATIONS = 20_000;
 
     /**
      * Test strings with various complexities
@@ -31,83 +46,81 @@ final class SearchWordsBenchmark
         'very_long' => '',
     ];
 
-    public static function run(): void
-    {
-        $tests = self::buildTestStrings();
+    /**
+     * Closing notes on how searchWords() was optimised
+     */
+    private const string OPTIMISATION_NOTES = "Optimization Details:\n"
+        . "====================\n"
+        . "- Single-pass searchWords() using combined character mapping\n"
+        . "- Replaced multi-pass transformations with consolidated logic\n"
+        . "- Maintains exact same output as original implementation\n";
 
-        echo "searchWords() Performance Benchmark\n";
-        echo "==================================\n\n";
+    /**
+     * Run the benchmark and return the complete report text.
+     */
+    public static function run(): string
+    {
+        $report = "searchWords() Performance Benchmark\n";
+        $report .= "==================================\n\n";
+
+        // The long inputs need str_repeat(), so they cannot live in the constant.
+        $tests = self::TEST_STRINGS;
+        $tests['long'] = str_repeat(
+            "MacDonald_O'Sullivan{@email.com}(phone:123)/accénts_ànd_spécial_çhàrs. ",
+            times: 10,
+        );
+        $tests['very_long'] = str_repeat(
+            'Very_Long_Complex{String}@With(Many)Special/Characters\\And:Accents_Like_café_résumé_naïve. ',
+            times: 50,
+        );
 
         foreach ($tests as $label => $testString) {
-            self::benchmarkString($label, $testString);
+            $report .= self::benchmarkString($label, $testString);
         }
 
-        self::printOptimizationNotes();
+        return $report . self::OPTIMISATION_NOTES;
     }
 
     /**
-     * @return array<string, string>
+     * Time searchWords() on one input and return its report section.
+     *
+     * @return non-falsy-string
      */
-    private static function buildTestStrings(): array
+    private static function benchmarkString(string $label, string $input): string
     {
-        $long = \str_repeat(
-            'MacDonald_O\'Sullivan{@email.com}(phone:123)/accénts_ànd_spécial_çhàrs. ',
-            10,
-        );
-        $veryLong = \str_repeat(
-            'Very_Long_Complex{String}@With(Many)Special/Characters\\And:Accents_Like_café_résumé_naïve. ',
-            50,
-        );
+        $length = strlen($input);
+        $report = sprintf("%s (%d chars):\n", ucwords(str_replace('_', replace: ' ', subject: $label)), $length);
+        $report .= '  Sample: ' . substr($input, offset: 0, length: 60) . "...\n";
 
-        $strings = self::TEST_STRINGS;
-        $strings['long'] = $long;
-        $strings['very_long'] = $veryLong;
-        return $strings;
-    }
-
-    private static function benchmarkString(string $label, string $input): void
-    {
-        $length = \strlen($input);
-        echo \sprintf("%s (%d chars):\n", \ucwords(\str_replace('_', ' ', $label)), $length);
-        echo '  Sample: ' . \substr($input, 0, 60) . "...\n";
-
-        for ($i = 0; $i < self::WARMUP; ++$i) {
-            StringManipulation::searchWords($input);
+        // The checksum keeps every warm-up result in use, so no call is a discarded pure call. The
+        // last warm-up call also defines $result, because PHPStan's strict rules do not trust a
+        // foreach body to run.
+        $checksum = 0;
+        foreach (array_fill(0, self::WARMUP - 1, $input) as $warmInput) {
+            $checksum += strlen(StringManipulation::searchWords($warmInput) ?? '');
         }
 
-        /** @psalm-suppress UnusedVariable */
-        $result = '';
-        $start = \microtime(true);
-        for ($i = 0; $i < self::ITERATIONS; ++$i) {
-            $result = StringManipulation::searchWords($input) ?? '';
+        $result = StringManipulation::searchWords($input) ?? '';
+        $checksum += strlen($result);
+
+        // Build the input list before the clock starts, so the timing covers only the calls.
+        $inputs = array_fill(0, self::ITERATIONS, $input);
+        $start = microtime(as_float: true);
+        foreach ($inputs as $timedInput) {
+            $result = StringManipulation::searchWords($timedInput) ?? '';
         }
 
-        $duration = \microtime(true) - $start;
+        $duration = microtime(as_float: true) - $start;
+        $checksum += strlen($result);
 
         $opsPerSecond = (float) self::ITERATIONS / $duration;
         $usPerOp = ($duration * 1_000_000.0) / (float) self::ITERATIONS;
 
-        echo '  Duration: ' . \number_format($duration, 4) . " seconds\n";
-        echo '  Operations/second: ' . \number_format($opsPerSecond, 0) . "\n";
-        echo '  Microseconds/operation: ' . \number_format($usPerOp, 2) . "\n";
-        echo "  Result: '" . \substr($result, 0, 50) . "...'\n\n";
-    }
+        $report .= '  Duration: ' . number_format($duration, decimals: 4) . " seconds\n";
+        $report .= '  Operations/second: ' . number_format($opsPerSecond, decimals: 0) . "\n";
+        $report .= '  Microseconds/operation: ' . number_format($usPerOp, decimals: 2) . "\n";
+        $report .= "  Output checksum: {$checksum} chars\n";
 
-    private static function printOptimizationNotes(): void
-    {
-        echo "Optimization Details:\n";
-        echo "====================\n";
-        echo "- Single-pass searchWords() using combined character mapping\n";
-        echo "- Replaced multi-pass transformations with consolidated logic\n";
-        echo "- Maintains exact same output as original implementation\n";
-    }
-}
-
-// Run benchmark if executed directly
-if (PHP_SAPI === 'cli' && isset($_SERVER['SCRIPT_FILENAME'])) {
-    /** @var string $scriptName */
-    $scriptName = $_SERVER['SCRIPT_FILENAME'];
-    if (\basename(__FILE__) === \basename($scriptName)) {
-        SearchWordsBenchmark::run();
+        return "{$report}  Result: '" . substr($result, offset: 0, length: 50) . "...'\n\n";
     }
 }

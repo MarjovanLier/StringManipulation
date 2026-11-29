@@ -5,11 +5,16 @@ declare(strict_types=1);
 namespace MarjovanLier\StringManipulation\Tests\Unit;
 
 use MarjovanLier\StringManipulation\StringManipulation;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\TestWith;
+use PHPUnit\Framework\ExpectationFailedException;
+use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionException;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
- * Tests for the private isValidTimePart() method.
+ * Tests for the private StringManipulation::isValidTimePart() method.
  *
  * These tests use Reflection to directly test defensive validation code
  * that is otherwise unreachable through the public API due to DateTime's
@@ -17,245 +22,73 @@ use ReflectionException;
  *
  * @internal
  */
-final class IsValidTimePartTest extends \PHPUnit\Framework\TestCase
+#[CoversClass(StringManipulation::class)]
+final class IsValidTimePartTest extends TestCase
 {
     /**
-     * Test that isValidTimePart returns false for invalid date parts.
+     * Accepts logically valid date and time parts.
      *
-     * This covers line 334: checkdate() failure path.
+     * @param array{year: int, month: int, day: int, hour: int, minute: int, second: int} $dateParts
      *
+     * @throws ExpectationFailedException
      * @throws ReflectionException
      */
-    public function testIsValidTimePartInvalidDateHappyFlow(): void
+    // Valid date and time parts
+    #[Test]
+    #[TestWith([['year' => 2023, 'month' => 9, 'day' => 6, 'hour' => 12, 'minute' => 30, 'second' => 45]])]
+    // Feb 29, 2024 is valid (2024 is a leap year)
+    #[TestWith([['year' => 2024, 'month' => 2, 'day' => 29, 'hour' => 0, 'minute' => 0, 'second' => 0]])]
+    // The last valid value of each time part
+    #[TestWith([['year' => 2023, 'month' => 12, 'day' => 31, 'hour' => 23, 'minute' => 59, 'second' => 59]])]
+    public static function validParts(array $dateParts): void
     {
-        $reflectionMethod = $this->getIsValidTimePartMethod();
-
-        // February 30th is not a valid date
-        $invalidDateParts = [
-            'year' => 2023,
-            'month' => 2,
-            'day' => 30,
-            'hour' => 12,
-            'minute' => 30,
-            'second' => 45,
-        ];
-
-        self::assertFalse($reflectionMethod->invoke(null, $invalidDateParts));
+        self::assertTrue(self::isValidTimePart($dateParts));
     }
 
     /**
-     * Test that isValidTimePart returns false for invalid hour.
+     * Rejects date parts that fail checkdate() and time parts out of range.
      *
-     * This covers line 339: hour validation failure path.
+     * @param array{year: int, month: int, day: int, hour: int, minute: int, second: int} $dateParts
      *
+     * @throws ExpectationFailedException
      * @throws ReflectionException
      */
-    public function testIsValidTimePartInvalidHourHappyFlow(): void
+    // February 30th is not a valid date
+    #[Test]
+    #[TestWith([['year' => 2023, 'month' => 2, 'day' => 30, 'hour' => 12, 'minute' => 30, 'second' => 45]])]
+    // Hour 25 is invalid
+    #[TestWith([['year' => 2023, 'month' => 9, 'day' => 6, 'hour' => 25, 'minute' => 30, 'second' => 45]])]
+    // Minute 60 is invalid
+    #[TestWith([['year' => 2023, 'month' => 9, 'day' => 6, 'hour' => 12, 'minute' => 60, 'second' => 45]])]
+    // Feb 29, 2023 is invalid (2023 is not a leap year)
+    #[TestWith([['year' => 2023, 'month' => 2, 'day' => 29, 'hour' => 12, 'minute' => 0, 'second' => 0]])]
+    // Month 0 is invalid
+    #[TestWith([['year' => 2023, 'month' => 0, 'day' => 15, 'hour' => 12, 'minute' => 30, 'second' => 0]])]
+    // Month 13 is invalid
+    #[TestWith([['year' => 2023, 'month' => 13, 'day' => 15, 'hour' => 12, 'minute' => 30, 'second' => 0]])]
+    // Negative hour is invalid
+    #[TestWith([['year' => 2023, 'month' => 9, 'day' => 6, 'hour' => -1, 'minute' => 30, 'second' => 0]])]
+    // Negative minute is invalid
+    #[TestWith([['year' => 2023, 'month' => 9, 'day' => 6, 'hour' => 12, 'minute' => -1, 'second' => 0]])]
+    // Hour 24 and second 60 are the first values past each upper bound
+    #[TestWith([['year' => 2023, 'month' => 9, 'day' => 6, 'hour' => 24, 'minute' => 0, 'second' => 0]])]
+    #[TestWith([['year' => 2023, 'month' => 9, 'day' => 6, 'hour' => 12, 'minute' => 30, 'second' => 60]])]
+    public static function invalidParts(array $dateParts): void
     {
-        $reflectionMethod = $this->getIsValidTimePartMethod();
-
-        // Hour 25 is invalid
-        $invalidTimeParts = [
-            'year' => 2023,
-            'month' => 9,
-            'day' => 6,
-            'hour' => 25,
-            'minute' => 30,
-            'second' => 45,
-        ];
-
-        self::assertFalse($reflectionMethod->invoke(null, $invalidTimeParts));
+        self::assertFalse(self::isValidTimePart($dateParts));
     }
 
     /**
-     * Test that isValidTimePart returns false for invalid minute.
+     * Calls the private method through reflection.
      *
-     * This also covers line 339: minute validation failure path.
-     *
-     * @throws ReflectionException
-     */
-    public function testIsValidTimePartInvalidMinuteHappyFlow(): void
-    {
-        $reflectionMethod = $this->getIsValidTimePartMethod();
-
-        // Minute 60 is invalid
-        $invalidTimeParts = [
-            'year' => 2023,
-            'month' => 9,
-            'day' => 6,
-            'hour' => 12,
-            'minute' => 60,
-            'second' => 45,
-        ];
-
-        self::assertFalse($reflectionMethod->invoke(null, $invalidTimeParts));
-    }
-
-    /**
-     * Test that isValidTimePart returns true for valid date parts.
+     * @param array{year: int, month: int, day: int, hour: int, minute: int, second: int} $dateParts
      *
      * @throws ReflectionException
      */
-    public function testIsValidTimePartValidPartsHappyFlow(): void
-    {
-        $reflectionMethod = $this->getIsValidTimePartMethod();
-
-        // Valid date and time parts
-        $validParts = [
-            'year' => 2023,
-            'month' => 9,
-            'day' => 6,
-            'hour' => 12,
-            'minute' => 30,
-            'second' => 45,
-        ];
-
-        self::assertTrue($reflectionMethod->invoke(null, $validParts));
-    }
-
-    /**
-     * Test edge case: February 29 in a leap year is valid.
-     *
-     * @throws ReflectionException
-     */
-    public function testIsValidTimePartLeapYearHappyFlow(): void
-    {
-        $reflectionMethod = $this->getIsValidTimePartMethod();
-
-        // Feb 29, 2024 is valid (2024 is a leap year)
-        $leapYearParts = [
-            'year' => 2024,
-            'month' => 2,
-            'day' => 29,
-            'hour' => 0,
-            'minute' => 0,
-            'second' => 0,
-        ];
-
-        self::assertTrue($reflectionMethod->invoke(null, $leapYearParts));
-    }
-
-    /**
-     * Test edge case: February 29 in a non-leap year is invalid.
-     *
-     * @throws ReflectionException
-     */
-    public function testIsValidTimePartNonLeapYearNegativeFlow(): void
-    {
-        $reflectionMethod = $this->getIsValidTimePartMethod();
-
-        // Feb 29, 2023 is invalid (2023 is not a leap year)
-        $nonLeapYearParts = [
-            'year' => 2023,
-            'month' => 2,
-            'day' => 29,
-            'hour' => 12,
-            'minute' => 0,
-            'second' => 0,
-        ];
-
-        self::assertFalse($reflectionMethod->invoke(null, $nonLeapYearParts));
-    }
-
-    /**
-     * Test edge case: month 0 is invalid.
-     *
-     * @throws ReflectionException
-     */
-    public function testIsValidTimePartMonthZeroNegativeFlow(): void
-    {
-        $reflectionMethod = $this->getIsValidTimePartMethod();
-
-        // Month 0 is invalid
-        $invalidMonthParts = [
-            'year' => 2023,
-            'month' => 0,
-            'day' => 15,
-            'hour' => 12,
-            'minute' => 30,
-            'second' => 0,
-        ];
-
-        self::assertFalse($reflectionMethod->invoke(null, $invalidMonthParts));
-    }
-
-    /**
-     * Test edge case: month 13 is invalid.
-     *
-     * @throws ReflectionException
-     */
-    public function testIsValidTimePartMonthThirteenNegativeFlow(): void
-    {
-        $reflectionMethod = $this->getIsValidTimePartMethod();
-
-        // Month 13 is invalid
-        $invalidMonthParts = [
-            'year' => 2023,
-            'month' => 13,
-            'day' => 15,
-            'hour' => 12,
-            'minute' => 30,
-            'second' => 0,
-        ];
-
-        self::assertFalse($reflectionMethod->invoke(null, $invalidMonthParts));
-    }
-
-    /**
-     * Test boundary: hour -1 is invalid.
-     *
-     * @throws ReflectionException
-     */
-    public function testIsValidTimePartNegativeHourNegativeFlow(): void
-    {
-        $reflectionMethod = $this->getIsValidTimePartMethod();
-
-        // Negative hour is invalid
-        $invalidHourParts = [
-            'year' => 2023,
-            'month' => 9,
-            'day' => 6,
-            'hour' => -1,
-            'minute' => 30,
-            'second' => 0,
-        ];
-
-        self::assertFalse($reflectionMethod->invoke(null, $invalidHourParts));
-    }
-
-    /**
-     * Test boundary: minute -1 is invalid.
-     *
-     * @throws ReflectionException
-     */
-    public function testIsValidTimePartNegativeMinuteNegativeFlow(): void
-    {
-        $reflectionMethod = $this->getIsValidTimePartMethod();
-
-        // Negative minute is invalid
-        $invalidMinuteParts = [
-            'year' => 2023,
-            'month' => 9,
-            'day' => 6,
-            'hour' => 12,
-            'minute' => -1,
-            'second' => 0,
-        ];
-
-        self::assertFalse($reflectionMethod->invoke(null, $invalidMinuteParts));
-    }
-
-    /**
-     * Get the isValidTimePart method via reflection.
-     *
-     * @throws ReflectionException
-     *
-     * @return \ReflectionMethod
-     */
-    private function getIsValidTimePartMethod(): \ReflectionMethod
+    private static function isValidTimePart(array $dateParts): mixed
     {
         $reflectionClass = new ReflectionClass(StringManipulation::class);
 
-        return $reflectionClass->getMethod('isValidTimePart');
+        return $reflectionClass->getMethod('isValidTimePart')->invoke(null, $dateParts);
     }
 }

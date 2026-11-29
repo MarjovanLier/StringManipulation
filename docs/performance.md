@@ -52,7 +52,7 @@ private const array ACCENT_MAPPING = [
 public static function removeAccents(string $str): string
 {
     // Single strtr() call with O(1) lookups per character
-    return strtr($str, self::ACCENT_MAPPING);
+    return strtr($str, AccentNormalization::ACCENT_MAPPING);
 }
 ```
 
@@ -134,23 +134,30 @@ Memory usage is predictable and doesn't grow with usage:
 
 ## Running Benchmarks
 
-The library includes a comprehensive benchmark suite:
+The library includes a benchmark suite. The `composer benchmark` script runs `tests/Benchmark/run.php` with the Composer autoloader loaded. It runs one benchmark by name, or all benchmarks when you give no name:
 
 ```bash
 # Run all benchmarks
-docker-compose run --rm tests ./vendor/bin/pest tests/Benchmark/
+docker-compose run --rm tests composer benchmark
+composer benchmark
 
-# Run specific benchmark
-docker-compose run --rm tests ./vendor/bin/pest tests/Benchmark/RemoveAccentsBenchmark.php
+# Run one benchmark
+docker-compose run --rm tests composer benchmark remove-accents
+composer benchmark remove-accents
 ```
+
+An unknown name writes the list of names to the error stream and exits with status 1.
 
 ### Available Benchmarks
 
-- `ComprehensiveBenchmark.php` - Full library comparison
-- `SearchWordsBenchmark.php` - searchWords() performance
-- `NameFixBenchmark.php` - nameFix() performance
-- `RemoveAccentsBenchmark.php` - removeAccents() performance
-- `RemoveAccentsComplexityBenchmark.php` - Complexity verification
+| Name | Class | Measures |
+|:-----|:------|:---------|
+| `comprehensive` | `ComprehensiveBenchmark` | removeAccents(), searchWords() and nameFix() on short, medium and long strings |
+| `name-fix` | `NameFixBenchmark` | nameFix() performance |
+| `remove-accents` | `RemoveAccentsBenchmark` | removeAccents() performance and correctness samples |
+| `remove-accents-complexity` | `RemoveAccentsComplexityBenchmark` | How removeAccents() time scales with input length |
+| `search-words` | `SearchWordsBenchmark` | searchWords() performance |
+| `string-manipulation` | `StringManipulationBenchmark` | strReplace(), removeAccents(), nameFix(), searchWords(), utf8Ansi() and isValidDate() |
 
 ---
 

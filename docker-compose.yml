@@ -26,6 +26,18 @@ services:
     extends: tests
     command: composer test:phpmd
 
+  test-psalm:
+    extends: tests
+    command: composer test:psalm
+
+  test-phan:
+    extends: tests
+    command: composer test:phan
+
+  test-mago:
+    extends: tests
+    command: composer test:mago
+
   test-infection:
     extends: tests
     command: php -d zend_extension=xdebug -d xdebug.mode=coverage ./vendor/bin/pest --mutate --everything --parallel
@@ -51,6 +63,9 @@ services:
         composer test:lint &&
         composer test:code-style &&
         composer test:phpstan &&
+        composer test:psalm &&
+        composer test:phan &&
+        composer test:mago &&
         composer test:phpmd &&
         composer test:pest &&
         composer test:rector &&

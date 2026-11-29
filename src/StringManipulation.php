@@ -4,7 +4,25 @@ declare(strict_types=1);
 
 namespace MarjovanLier\StringManipulation;
 
-use DateTime;
+use DateTimeImmutable;
+use SensitiveParameter;
+
+use function array_map;
+use function checkdate;
+use function date_create_immutable_from_format;
+use function date_parse;
+use function explode;
+use function implode;
+use function max;
+use function min;
+use function preg_grep;
+use function preg_replace;
+use function str_contains;
+use function str_replace;
+use function strtolower;
+use function strtr;
+use function trim;
+use function ucwords;
 
 /**
  * Class StringManipulation.
@@ -22,16 +40,16 @@ use DateTime;
  * allowing for their independent utilisation. This attribute renders the class a versatile
  * tool for any string manipulation or validation endeavours.
  *
- * Note: This class is exempt from the UnusedClass warning by the Psalm static analysis tool,
- * indicating that while it may not be directly instantiated or invoked within the codebase,
- * it is designed for use wherever necessary, thus justifying the exemption.
+ * @api
  *
- * @psalm-suppress UnusedClass
+ * @psalm-mutable searchWords(), nameFix() and isValidDate() read or set global state (see each method).
  */
-final class StringManipulation
+final readonly class StringManipulation
 {
-    use AccentNormalization;
-    use UnicodeMappings;
+    /**
+     * The characters trim() strips, spelled out because PHP 8.6 adds "\f" to trim()'s default list.
+     */
+    private const string TRIM_CHARACTERS = " \t\n\r\0\x0B";
 
     /**
      * Transforms a string into a format suitable for database searching.
@@ -56,6 +74,8 @@ final class StringManipulation
      * searchWords('McDonald'); // Returns 'mcdonald'
      * searchWords('Café Münchën'); // Returns 'cafe munchen'
      * searchWords(null); // Returns null
+     *
+     * @psalm-impure preg_replace() sets the global PCRE error state read by preg_last_error().
      */
     public static function searchWords(?string $words): ?string
     {
@@ -65,10 +85,10 @@ final class StringManipulation
         }
 
         // Single-pass character transformation with strtr() using pre-computed constant
-        $result = \strtr(\trim($words), self::SEARCH_WORDS_MAPPING);
+        $result = strtr(trim($words, self::TRIM_CHARACTERS), AccentNormalization::SEARCH_WORDS_MAPPING);
 
         // Final cleanup: reduce multiple spaces to single space and trim
-        return \trim(\preg_replace('# {2,}#', ' ', $result) ?? '');
+        return trim(self::regexReplace('# {2,}#', ' ', $result), self::TRIM_CHARACTERS);
     }
 
 
@@ -95,53 +115,59 @@ final class StringManipulation
      * nameFix('van der waals'); // Returns 'van der Waals'
      * nameFix('o\'brien-smith'); // Returns 'O\'Brien-Smith'
      * nameFix(null); // Returns null
+     *
+     * @psalm-impure The preg_*() calls set the global PCRE error state read by preg_last_error().
      */
-    public static function nameFix(#[\SensitiveParameter] ?string $lastName): ?string
+    public static function nameFix(#[SensitiveParameter] ?string $lastName): ?string
     {
         if ($lastName === null) {
             return null;
         }
 
         // First pass: basic cleaning and character conversion
-        $lastName = \trim(self::utf8Ansi($lastName));
+        $lastName = trim(self::utf8Ansi($lastName), self::TRIM_CHARACTERS);
         $lastName = self::removeAccents($lastName);
-        $lastName = (\preg_replace('# {2,}#', ' ', $lastName) ?? '');
+        $lastName = self::regexReplace('# {2,}#', ' ', $lastName);
 
         // Convert to lowercase for processing
-        $lowerLastName = \strtolower($lastName);
+        $lowerLastName = strtolower($lastName);
 
-        // Track if we need Mc/Mac fixes (optimized: single check each)
-        // Updated regex to handle cases like "789macarthur" where mac/mc follows digits
-        // Use \b for word boundary but allow digits before mac/mc
-        $mcFix = \str_contains($lowerLastName, 'mc') && \preg_match('#(?<!\p{L})mc(?! )#u', $lowerLastName) === 1;
-        $macFix = \str_contains($lowerLastName, 'mac') && \preg_match('#(?<!\p{L})mac(?! )#u', $lowerLastName) === 1;
+        // Find the Mc/Mac prefixes to split off so ucwords() capitalises the following letter.
+        // The str_contains() checks skip the regex for most names. The regex allows digits before
+        // mac/mc, so "789macarthur" also matches. preg_grep() keeps the name only when the pattern
+        // matches, and returns [] for invalid UTF-8, as preg_match() reports no match for it.
+        $mcFix = str_contains($lowerLastName, 'mc')
+            && preg_grep('#(?<!\p{L})mc(?! )#u', [$lowerLastName]) !== [];
+        $macFix = str_contains($lowerLastName, 'mac')
+            && preg_grep('#(?<!\p{L})mac(?! )#u', [$lowerLastName]) !== [];
 
-        // Apply spacing for Mc/Mac if needed
         if ($mcFix) {
-            $lowerLastName = \str_replace('mc', 'mc ', $lowerLastName);
+            $lowerLastName = str_replace('mc', replace: 'mc ', subject: $lowerLastName);
         }
 
         if ($macFix) {
-            $lowerLastName = \str_replace('mac', 'mac ', $lowerLastName);
+            $lowerLastName = str_replace('mac', replace: 'mac ', subject: $lowerLastName);
         }
 
         // Single pass: capitalize words in hyphenated names
-        $lastName = \implode('-', \array_map(ucwords(...), \explode('-', $lowerLastName)));
+        $lastName = implode('-', array_map(ucwords(...), explode('-', $lowerLastName)));
 
-        // Single pass: fix common prefixes to lowercase
-        $lastName = \preg_replace_callback(
-            '#\b(van|von|den|der|des|de|du|la|le)\b#i',
-            static fn(array $matches): string => \strtolower($matches[1]),
+        // Fix the prefixes van, von, den, der, des, de, du, la and le to lowercase. After strtolower()
+        // and ucwords() a prefix is either already lowercase or capitalised on its first letter only,
+        // so lowering that first letter is enough.
+        $lastName = self::regexReplace(
+            ['#\bV(?=(?:an|on)\b)#', '#\bD(?=(?:e[nrs]?|u)\b)#', '#\bL(?=[ae]\b)#'],
+            ['v', 'd', 'l'],
             $lastName,
-        ) ?? '';
+        );
 
-        // Remove spacing for Mc/Mac if we added it
+        // Remove the spacing added above, now that the following letter is capitalised
         if ($mcFix) {
-            $lastName = \str_replace('Mc ', 'Mc', $lastName);
+            $lastName = str_replace('Mc ', replace: 'Mc', subject: $lastName);
         }
 
         if ($macFix) {
-            return \str_replace('Mac ', 'Mac', $lastName);
+            return str_replace('Mac ', replace: 'Mac', subject: $lastName);
         }
 
         return $lastName;
@@ -166,6 +192,8 @@ final class StringManipulation
      *                            an empty string.
      *
      * @return string The converted string in ANSI encoding.
+     *
+     * @psalm-pure
      */
     public static function utf8Ansi(?string $value = ''): string
     {
@@ -173,7 +201,7 @@ final class StringManipulation
             return '';
         }
 
-        return \strtr($value, self::UTF8_ANSI2);
+        return strtr($value, UnicodeMappings::UTF8_ANSI2);
     }
 
 
@@ -189,18 +217,19 @@ final class StringManipulation
      * @return string The transformed string without accents and special characters.
      *
      * @see ACCENT_MAPPING
+     *
+     * @psalm-pure
      */
     public static function removeAccents(string $str): string
     {
-        return \strtr($str, self::ACCENT_MAPPING);
+        return strtr($str, AccentNormalization::ACCENT_MAPPING);
     }
 
 
     /**
      * Replaces all occurrences of the search string(s) with the corresponding replacement string(s) in the subject.
      *
-     * This method acts as an optimised version of the built-in PHP str_replace function. It accepts three
-     * parameters:
+     * This method wraps the built-in PHP str_replace function. It accepts three parameters:
      * - $search: The value(s) being searched for within the subject. This can be a single string or an array of
      *   strings.
      * - $replace: The replacement value(s) for the found search values. This can be a single string or an array of
@@ -219,20 +248,14 @@ final class StringManipulation
      *
      * @return string A string where every occurrence of each search value has been substituted with the corresponding
      *                replacement value.
+     *
+     * @psalm-pure
      */
     public static function strReplace(array|string $search, array|string $replace, string $subject): string
     {
-        // Early return for empty subject
-        if ($subject === '') {
-            return '';
-        }
-
-        // Optimize single character replacements using strtr which is faster for this case
-        if (\is_string($search) && \is_string($replace) && \strlen($search) === 1) {
-            return \strtr($subject, [$search => $replace]);
-        }
-
-        return \str_replace($search, $replace, $subject);
+        // A strtr() path for single-character searches used to sit here. Measured on PHP 8.4 and 8.5, its
+        // type and length checks cost more than strtr() saved, and both functions give the same result.
+        return str_replace($search, $replace, $subject);
     }
 
 
@@ -240,7 +263,7 @@ final class StringManipulation
      * Validates a date string against a specified format and checks for logical errors.
      *
      * This function checks if the provided date string matches the given format and if the date is logically valid.
-     * It uses the DateTime::createFromFormat() method to create a DateTime object from the given date string and
+     * It uses date_create_immutable_from_format() to create a DateTimeImmutable object from the given date string and
      * format. If the date string and the format match, it extracts the date and time components and validates them.
      * The validation includes:
      * - Checking if the month/day/year combination is valid using checkdate()
@@ -264,19 +287,21 @@ final class StringManipulation
      * isValidDate('06-09-2023', 'd-m-Y');          // true
      * isValidDate('2023-09-06 12:30:00', 'Y-m-d'); // false (format mismatch)
      * isValidDate('2023-12-25 25:00:00');          // false (invalid hour)
+     *
+     * @psalm-impure The date functions read the default timezone, which is global state.
      */
     public static function isValidDate(string $date, string $format = 'Y-m-d H:i:s'): bool
     {
-        $dateTime = DateTime::createFromFormat($format, $date);
+        $dateTime = date_create_immutable_from_format($format, $date);
 
-        if (!$dateTime instanceof DateTime || $dateTime->format($format) !== $date) {
+        if (!$dateTime instanceof DateTimeImmutable || $dateTime->format($format) !== $date) {
             return false;
         }
 
         /**
          * @var array{year: int, month: int, day: int, hour: int, minute: int, second: int} $dateParts
          */
-        $dateParts = \date_parse($dateTime->format('Y-m-d H:i:s'));
+        $dateParts = date_parse($dateTime->format('Y-m-d H:i:s'));
 
         return self::isValidTimePart($dateParts);
     }
@@ -302,10 +327,12 @@ final class StringManipulation
      * @param string $characters Optional. The characters to be trimmed from the string. Defaults to " \t\n\r\0\x0B".
      *
      * @return string Returns the trimmed string.
+     *
+     * @psalm-pure
      */
-    public static function trim(string $string, string $characters = " \t\n\r\0\x0B"): string
+    public static function trim(string $string, string $characters = self::TRIM_CHARACTERS): string
     {
-        return \trim($string, $characters);
+        return trim($string, $characters);
     }
 
 
@@ -317,7 +344,7 @@ final class StringManipulation
      * Each key should have an integer value representing the corresponding part of a date/time.
      *
      * The function checks if the date parts (year, month, day) form a valid date using checkdate(),
-     * and if the time parts ('hour', 'minute', and 'second') are within their valid ranges.
+     * and if the time parts are within their valid ranges: hour 0-23, minute 0-59 and second 0-59.
      * If all these parts are valid, the function returns true; otherwise, it returns false.
      *
      * This function is useful when validating date and time inputs, ensuring both the date and time parts
@@ -326,76 +353,36 @@ final class StringManipulation
      * @param array{year: int, month: int, day: int, hour: int, minute: int, second: int} $dateParts An associative array containing the date and time parts. Each key should have an integer value.
      *
      * @return bool Returns true if both the date and time parts are valid, false otherwise.
+     *
+     * @psalm-pure
      */
     private static function isValidTimePart(array $dateParts): bool
     {
-        // First check if the date parts form a valid date
-        if (!\checkdate($dateParts['month'], $dateParts['day'], $dateParts['year'])) {
-            return false;
-        }
+        $isValidDate = checkdate($dateParts['month'], $dateParts['day'], $dateParts['year']);
+        $lowestTimePart = min($dateParts['hour'], $dateParts['minute'], $dateParts['second']);
 
-        // Then check if the time parts are valid
-        if (!self::isValidHour($dateParts['hour']) || !self::isValidMinute($dateParts['minute'])) {
-            return false;
-        }
+        // Each part minus its upper bound (23 for the hour, 59 otherwise) is at most 0 when all are in range.
+        $highestOverflow = max($dateParts['hour'] - 23, $dateParts['minute'] - 59, $dateParts['second'] - 59);
 
-        return self::isValidSecond($dateParts['second']);
+        return $isValidDate && $lowestTimePart >= 0 && $highestOverflow <= 0;
     }
 
 
     /**
-     * Check if the given hour is valid.
+     * Runs preg_replace() and returns an empty string on a PCRE error, which preg_replace() reports as null.
      *
-     * This function takes an integer as an input, which represents the hour part of a time.
-     * It checks if the given hour is within the valid range for hours (0-23).
-     * If the hour is within this range, the function returns true; otherwise, it returns false.
+     * Every caller treated that error result as an empty string, so the mapping lives here once.
      *
-     * This function is useful when validating time inputs, where the hour part needs to be checked for validity.
+     * @param list<non-empty-string>|non-empty-string $pattern The regular expression or expressions.
+     * @param list<string>|string $replacement The replacement for each pattern.
+     * @param string $subject The string to search and replace in.
      *
-     * @param int $hour The hour to be validated. This should be an integer representing the hour part of a time.
+     * @return string The replaced string, or an empty string when preg_replace() fails.
      *
-     * @return bool Returns true if the hour is valid (i.e., within the range 0-23), false otherwise.
+     * @psalm-impure preg_replace() sets the global PCRE error state read by preg_last_error().
      */
-    private static function isValidHour(int $hour): bool
+    private static function regexReplace(array|string $pattern, array|string $replacement, string $subject): string
     {
-        return $hour >= 0 && $hour <= 23;
-    }
-
-
-    /**
-     * Check if the given minute is valid.
-     *
-     * This function takes an integer as an input, which represents the minutes part of a time.
-     * It checks if the given minute is within the valid range for minutes (0-59).
-     * If the minute is within this range, the function returns true; otherwise, it returns false.
-     *
-     * This function is useful when validating time inputs, where the minutes part needs to be checked for validity.
-     *
-     * @param int $minute The minute to be validated. This should be an integer representing the minutes part of a time.
-     *
-     * @return bool Returns true if the minute is valid (i.e., within the range 0-59), false otherwise.
-     */
-    private static function isValidMinute(int $minute): bool
-    {
-        return $minute >= 0 && $minute <= 59;
-    }
-
-
-    /**
-     * Check if the given second is valid.
-     *
-     * This function takes an integer as an input, which represents the seconds part of a time.
-     * It checks if the given second is within the valid range for seconds (0-59).
-     * If the second is within this range, the function returns true; otherwise, it returns false.
-     *
-     * This function is useful when validating time inputs, where the seconds part needs to be checked for validity.
-     *
-     * @param int $second The second to be validated. This should be an integer representing the seconds part of a time.
-     *
-     * @return bool Returns true if the second is valid (i.e., within the range 0-59), false otherwise.
-     */
-    private static function isValidSecond(int $second): bool
-    {
-        return $second >= 0 && $second <= 59;
+        return preg_replace($pattern, $replacement, $subject) ?? '';
     }
 }

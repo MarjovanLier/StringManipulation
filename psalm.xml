@@ -1,29 +1,45 @@
 <?xml version="1.0"?>
 <psalm
         errorLevel="1"
+        phpVersion="8.4"
         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xmlns="https://getpsalm.org/schema/config"
         xsi:schemaLocation="https://getpsalm.org/schema/config vendor/vimeo/psalm/config.xsd"
-        findUnusedBaselineEntry="true"
-        findUnusedCode="true"
-        taintAnalysis="true"
-        strictBinaryOperands="true"
-        ensureArrayStringOffsetsExist="true"
-        ensureArrayIntOffsetsExist="true"
-        reportMixedIssues="true"
-        totallyTyped="true"
-        sealAllMethods="true"
-        sealAllProperties="true"
-        memoizeMethodCallResults="true"
-        hoistConstants="true"
-        addParamTypes="true"
+        allowBoolToLiteralBoolComparison="false"
+        assumeGettersMutationFree="false"
         checkForThrowsDocblock="true"
         checkForThrowsInGlobalScope="true"
+        disallowLiteralKeysOnUnshapedArrays="true"
+        disableSuppressAll="true"
+        ensureArrayIntOffsetsExist="true"
+        ensureArrayStringOffsetsExist="true"
+        ensureOverrideAttribute="true"
+        findUnusedBaselineEntry="true"
+        findUnusedCode="true"
+        findUnusedIssueHandlerSuppression="true"
+        findUnusedPsalmSuppress="true"
+        findUnusedVariablesAndParams="true"
+        hoistConstants="false"
         ignoreInternalFunctionFalseReturn="false"
         ignoreInternalFunctionNullReturn="false"
+        inferPropertyTypesFromConstructor="false"
+        limitMethodComplexity="true"
+        memoizeMethodCallResults="false"
+        rememberPropertyAssignmentsAfterCall="false"
+        reportInfo="true"
+        reportMixedIssues="true"
+        restrictReturnTypes="true"
+        runTaintAnalysis="true"
+        sealAllMethods="true"
+        sealAllProperties="true"
+        strictBinaryOperands="true"
+        strictNullableComparison="true"
+        strictOptionalCallableParams="true"
+        suggestPurityAnnotations="true"
 >
     <projectFiles>
         <directory name="src"/>
+        <directory name="tests"/>
         <ignoreFiles>
             <directory name="vendor"/>
         </ignoreFiles>
@@ -31,18 +47,4 @@
     <plugins>
         <pluginClass class="Psalm\PhpUnitPlugin\Plugin"/>
     </plugins>
-    <issueHandlers>
-        <MissingParamType errorLevel="error"/>
-        <MissingReturnType errorLevel="error"/>
-        <MissingPropertyType errorLevel="error"/>
-        <MissingClosureReturnType errorLevel="error"/>
-        <InvalidDocblock errorLevel="error"/>
-        <MismatchingDocblockReturnType errorLevel="error"/>
-        <MismatchingDocblockParamType errorLevel="error"/>
-        <InvalidScalarArgument errorLevel="error"/>
-        <InvalidReturnType errorLevel="error"/>
-        <UndefinedClass errorLevel="error"/>
-        <!-- Psalm cannot infer regex capture groups exist; PHPStan handles this correctly -->
-        <PossiblyUndefinedIntArrayOffset errorLevel="info"/>
-    </issueHandlers>
 </psalm>

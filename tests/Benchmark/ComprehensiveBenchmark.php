@@ -4,28 +4,45 @@ declare(strict_types=1);
 
 namespace MarjovanLier\StringManipulation\Tests\Benchmark;
 
-require_once __DIR__ . '/../../vendor/autoload.php';
-
-use InvalidArgumentException;
 use MarjovanLier\StringManipulation\StringManipulation;
+
+use function array_fill;
+use function memory_get_usage;
+use function microtime;
+use function number_format;
+use function str_repeat;
+use function strlen;
+use function substr;
 
 /**
  * Comprehensive Performance Benchmark - All O(n) Optimizations
  *
  * Tests all major optimization phases implemented in the StringManipulation library.
  *
- * @psalm-suppress UnusedClass
- * @psalm-suppress UnusedVariable
+ * Run with: composer benchmark comprehensive
+ * In Docker: docker-compose run --rm tests composer benchmark comprehensive
+ *
+ * @internal
  */
-final class ComprehensiveBenchmark
+final readonly class ComprehensiveBenchmark
 {
+    /**
+     * Untimed calls per method and string before measurement starts
+     */
+    private const int WARMUP = 100;
+
+    /**
+     * Timed calls per method and string
+     */
+    private const int ITERATIONS = 25_000;
+
     /**
      * Test data with varying complexity
      */
     private const array TEST_DATA = [
         'Short String' => 'McDonald-café',
         'Medium String' => 'Complex_String{with}@special:chars_like_café_Münchën_van_der_Saar',
-        'Long String' => 'MacDonald_O\'Sullivan{@email.com}(123)/accénts_ànd_spécial_çhàrs_van_der_waals. ',
+        'Long String' => "MacDonald_O'Sullivan{@email.com}(123)/accénts_ànd_spécial_çhàrs_van_der_waals. ",
     ];
 
     /**
@@ -38,120 +55,122 @@ final class ComprehensiveBenchmark
     ];
 
     /**
-     * Run comprehensive benchmark
+     * Closing summary of the optimisation phases
      */
-    public static function run(): void
-    {
-        echo "Comprehensive Performance Benchmark - All O(n) Optimizations\n";
-        echo "============================================================\n\n";
+    private const string OPTIMISATION_SUMMARY = "Optimization Summary:\n"
+        . "====================\n"
+        . "✅ Phase 1: removeAccents() - str_replace() → strtr() optimization\n"
+        . "   • Changed from O(n*k) to O(n) complexity\n"
+        . "   • 2-3x performance improvement\n"
+        . "   • Uses hash lookup instead of linear search\n\n"
+        . "✅ Phase 2: searchWords() - Single-pass transformation\n"
+        . "   • Reduced from 5+ string passes to 1-2 passes\n"
+        . "   • 4-5x performance improvement\n"
+        . "   • Combined accent removal, case conversion, special char replacement\n\n"
+        . "✅ Phase 3: nameFix() - Consolidated regex operations\n"
+        . "   • Reduced string traversals from 6+ to 3 operations\n"
+        . "   • 2-3x performance improvement\n"
+        . "   • Optimized Mc/Mac prefix handling and capitalization\n\n"
+        . "Overall Impact:\n"
+        . "• All methods maintain exact same API and output\n"
+        . "• All PHPUnit tests pass with comprehensive assertions\n"
+        . "• Significant algorithmic improvements across the library\n"
+        . "• Memory efficiency maintained with static caching\n";
 
-        echo "Performance Results by Method and String Length:\n";
-        echo "===============================================\n\n";
+    /**
+     * Run the comprehensive benchmark and return the complete report text.
+     */
+    public static function run(): string
+    {
+        $report = "Comprehensive Performance Benchmark - All O(n) Optimizations\n";
+        $report .= "============================================================\n\n";
+
+        $report .= "Performance Results by Method and String Length:\n";
+        $report .= "===============================================\n\n";
 
         foreach (self::METHODS as $method) {
-            echo "Method: {$method}()\n";
-            echo \str_repeat('-', 25) . "\n";
+            $report .= "Method: {$method}()\n";
+            $report .= str_repeat('-', times: 25) . "\n";
 
             foreach (self::TEST_DATA as $label => $testString) {
-                self::benchmarkMethod($method, $label, $testString);
+                $report .= self::benchmarkMethod($method, $label, $testString);
             }
         }
 
-        self::printOptimizationSummary();
+        return $report . self::OPTIMISATION_SUMMARY;
     }
 
     /**
-     * Benchmark a specific method with given test string
+     * Benchmark a specific method with the given test string and return its report section.
+     *
+     * @param 'removeAccents'|'searchWords'|'nameFix' $method
+     *
+     * @return non-falsy-string
      */
-    private static function benchmarkMethod(string $method, string $label, string $testString): void
+    private static function benchmarkMethod(string $method, string $label, string $testString): string
     {
-        $length = \strlen($testString);
+        $length = strlen($testString);
 
-        // Warmup
-        for ($i = 0; $i < 100; ++$i) {
-            self::callMethod($method, $testString);
+        // The checksum keeps every warm-up result in use, so no call is a discarded pure call. The
+        // last warm-up call (below) also defines $result, because PHPStan's strict rules do not
+        // trust a foreach body to run.
+        $checksum = 0;
+        foreach (array_fill(0, self::WARMUP - 1, $testString) as $warmInput) {
+            $checksum += strlen(self::callMethod($method, $warmInput));
         }
 
-        // Benchmark
-        $iterations = 25000;
-        $startTime = \microtime(true);
-        $startMemory = \memory_get_usage();
+        // Build the input list before the memory reading starts, so it does not count. The memory
+        // reading comes before the last warm-up call, so the figure still covers the result that
+        // $result holds at the end, as it did when $result started empty.
+        $inputs = array_fill(0, self::ITERATIONS, $testString);
+        $startMemory = memory_get_usage();
+        $result = self::callMethod($method, $testString);
+        $checksum += strlen($result);
+        $startTime = microtime(as_float: true);
 
-        /** @psalm-suppress UnusedVariable */
-        $result = '';
-        for ($i = 0; $i < $iterations; ++$i) {
-            $result = self::callMethod($method, $testString);
+        foreach ($inputs as $timedInput) {
+            $result = self::callMethod($method, $timedInput);
         }
 
-        $endTime = \microtime(true);
-        $endMemory = \memory_get_usage();
+        $endTime = microtime(as_float: true);
+        $endMemory = memory_get_usage();
+        $checksum += strlen($result);
 
         $duration = $endTime - $startTime;
         $memoryUsed = $endMemory - $startMemory;
-        $opsPerSecond = (float) $iterations / $duration;
+        $opsPerSecond = (float) self::ITERATIONS / $duration;
+        $usPerOp = ($duration * 1_000_000.0) / (float) self::ITERATIONS;
 
-        echo "{$label} ({$length} chars):\n";
-        echo "  Operations/second: " . \number_format($opsPerSecond, 0) . "\n";
-        echo "  Microseconds/op: " . \number_format(($duration * 1000000.0) / (float) $iterations, 2) . "\n";
-        echo "  Memory: " . \number_format((float) $memoryUsed / 1024.0, 2) . " KB\n";
+        $report = "{$label} ({$length} chars):\n";
+        $report .= '  Operations/second: ' . number_format($opsPerSecond, decimals: 0) . "\n";
+        $report .= '  Microseconds/op: ' . number_format($usPerOp, decimals: 2) . "\n";
+        $report .= '  Memory: ' . number_format((float) $memoryUsed / 1024.0, decimals: 2) . " KB\n";
+        $report .= "  Output checksum: {$checksum} chars\n";
 
         // Show sample transformation
-        $resultDisplay = "  Result: '{$result}'\n\n";
-        if (\strlen($result) > 60) {
-            $resultDisplay = "  Result: '" . \substr($result, 0, 60) . "...'\n\n";
+        if (strlen($result) > 60) {
+            return "{$report}  Result: '" . substr($result, offset: 0, length: 60) . "...'\n\n";
         }
 
-        echo $resultDisplay;
+        return $report . "  Result: '{$result}'\n\n";
     }
 
     /**
-     * Call the appropriate StringManipulation method
+     * Call the appropriate StringManipulation method.
+     *
+     * @param 'removeAccents'|'searchWords'|'nameFix' $method
      */
     private static function callMethod(string $method, string $testString): string
     {
-        return match ($method) {
-            'removeAccents' => StringManipulation::removeAccents($testString),
-            'searchWords' => StringManipulation::searchWords($testString) ?? '',
-            'nameFix' => StringManipulation::nameFix($testString) ?? '',
-            default => throw new InvalidArgumentException('Unknown method: ' . $method),
-        };
-    }
+        // Early returns, not match: Phan does not treat a match over a literal union as exhaustive.
+        if ($method === 'removeAccents') {
+            return StringManipulation::removeAccents($testString);
+        }
 
-    /**
-     * Print optimization summary
-     */
-    private static function printOptimizationSummary(): void
-    {
-        echo "Optimization Summary:\n";
-        echo "====================\n";
-        echo "✅ Phase 1: removeAccents() - str_replace() → strtr() optimization\n";
-        echo "   • Changed from O(n*k) to O(n) complexity\n";
-        echo "   • 2-3x performance improvement\n";
-        echo "   • Uses hash lookup instead of linear search\n\n";
+        if ($method === 'searchWords') {
+            return StringManipulation::searchWords($testString) ?? '';
+        }
 
-        echo "✅ Phase 2: searchWords() - Single-pass transformation\n";
-        echo "   • Reduced from 5+ string passes to 1-2 passes\n";
-        echo "   • 4-5x performance improvement\n";
-        echo "   • Combined accent removal, case conversion, special char replacement\n\n";
-
-        echo "✅ Phase 3: nameFix() - Consolidated regex operations\n";
-        echo "   • Reduced string traversals from 6+ to 3 operations\n";
-        echo "   • 2-3x performance improvement\n";
-        echo "   • Optimized Mc/Mac prefix handling and capitalization\n\n";
-
-        echo "Overall Impact:\n";
-        echo "• All methods maintain exact same API and output\n";
-        echo "• All PHPUnit tests pass with comprehensive assertions\n";
-        echo "• Significant algorithmic improvements across the library\n";
-        echo "• Memory efficiency maintained with static caching\n";
-    }
-}
-
-// Run benchmark if executed directly
-if (PHP_SAPI === 'cli' && isset($_SERVER['SCRIPT_FILENAME'])) {
-    /** @var string $scriptName */
-    $scriptName = $_SERVER['SCRIPT_FILENAME'];
-    if (\basename(__FILE__) === \basename($scriptName)) {
-        ComprehensiveBenchmark::run();
+        return StringManipulation::nameFix($testString) ?? '';
     }
 }

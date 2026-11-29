@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace MarjovanLier\StringManipulation;
 
 /**
- * Trait AccentNormalization.
+ * Class AccentNormalization.
  *
  * Provides pre-computed constant mappings for normalising accents in strings.
  * Uses associative arrays with strtr() for O(1) character lookup performance.
@@ -14,9 +14,14 @@ namespace MarjovanLier\StringManipulation;
  * - SEARCH_WORDS_MAPPING: Combined accent removal (lowercase) + special chars + case conversion
  * - ACCENT_MAPPING: Accent removal preserving original case
  *
- * Note: This trait is intended to be used in a class that requires accent normalisation functionality.
+ * Note: This class only holds constants for StringManipulation. It was a trait, but Phan counts
+ * references to a trait's constants against the using class, so it reported them as unused.
+ *
+ * @internal
+ *
+ * @psalm-immutable
  */
-trait AccentNormalization
+final readonly class AccentNormalization
 {
     /**
      * Pre-computed mapping for searchWords() - all values lowercase plus special chars and A-Z conversion.
@@ -24,7 +29,7 @@ trait AccentNormalization
      *
      * @var array<string, string>
      */
-    private const array SEARCH_WORDS_MAPPING = [
+    public const array SEARCH_WORDS_MAPPING = [
         // Special characters to spaces
         '*' => ' ', '?' => ' ', '.' => ' ', ',' => ' ',
         '{' => ' ', '}' => ' ', '(' => ' ', ')' => ' ',
@@ -88,7 +93,7 @@ trait AccentNormalization
      *
      * @var array<string, string>
      */
-    private const array ACCENT_MAPPING = [
+    public const array ACCENT_MAPPING = [
         '*' => ' ',
         '?' => ' ',
         "\u{2019}" => "'",

@@ -2,34 +2,37 @@
 
 declare(strict_types=1);
 
-use Rector\CodeQuality\Rector\Class_\InlineConstructorDefaultToPropertyRector;
+use Rector\CodeQuality\Rector\Attribute\ExplicitAttributeNamedArgsRector;
 use Rector\Config\RectorConfig;
-use Rector\PHPUnit\Set\PHPUnitSetList;
-use Rector\Set\ValueObject\LevelSetList;
 use Rector\Set\ValueObject\SetList;
-use Rector\TypeDeclaration\Rector\ClassMethod\AddVoidReturnTypeWhereNoReturnRector;
-use Rector\TypeDeclaration\Rector\Property\TypedPropertyFromAssignsRector;
-use Rector\TypeDeclaration\Rector\StmtsAwareInterface\DeclareStrictTypesRector;
-use Rector\ValueObject\PhpVersion;
+use Rector\TypeDeclaration\Rector\StmtsAwareInterface\SafeDeclareStrictTypesRector;
+
+// Rector bundles rector-phpunit in its own vendor tree, which language servers do not index,
+// so PHPUnit sets and rules are referenced by path and by name instead of by class.
+$phpunitSets = __DIR__ . '/vendor/rector/rector/vendor/rector/rector-phpunit/config/sets';
 
 return RectorConfig::configure()
     ->withPaths([__DIR__ . '/src', __DIR__ . '/tests'])
     ->withRules([
-        InlineConstructorDefaultToPropertyRector::class,
-        DeclareStrictTypesRector::class,
-        TypedPropertyFromAssignsRector::class,
-        AddVoidReturnTypeWhereNoReturnRector::class,
+        SafeDeclareStrictTypesRector::class,
     ])
-    ->withPhpVersion(PhpVersion::PHP_84)
+    // PHPUnit marks its attribute constructors @no-named-arguments, and PHPStan, Psalm and Mago
+    // reject named arguments there, so this rule's output is invalid for the PHPUnit attributes.
+    ->withSkip([ExplicitAttributeNamedArgsRector::class => [__DIR__ . '/tests']])
+    // No argument: the sets follow the composer.json floor (8.4), so no 8.5+ syntax is emitted.
+    ->withPhpSets()
     ->withSets([
-        LevelSetList::UP_TO_PHP_84,
+        SetList::DEAD_CODE,
+        SetList::CODE_QUALITY,
         SetList::CODING_STYLE,
-        SetList::EARLY_RETURN,
-        SetList::INSTANCEOF,
+        SetList::TYPE_DECLARATION,
+        SetList::TYPE_DECLARATION_DOCBLOCKS,
         SetList::PRIVATIZATION,
-        SetList::NAMING,
-        PHPUnitSetList::ANNOTATIONS_TO_ATTRIBUTES,
+        SetList::NAMED_ARGS,
+        SetList::RECTOR_PRESET,
+        "{$phpunitSets}/phpunit-code-quality.php",
+        "{$phpunitSets}/phpunit-narrow-asserts.php",
     ])
-    ->withTypeCoverageLevel(10)
-    ->withDeadCodeLevel(10)
-    ->withCodeQualityLevel(10);
+    ->withComposerBased(phpunit: true)
+    ->withAttributesSets(all: true)
+    ->withTreatClassesAsFinal();

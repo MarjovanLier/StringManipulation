@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php-versions: ["8.4", "8.5"]
+        php-versions: ["8.4", "8.5", "8.6"]
 
     steps:
       # This step checks out a copy of your repository.
@@ -31,7 +31,8 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php-versions }}
-          extensions: mbstring, xml, zip, pdo_mysql
+          # ast is required by Phan.
+          extensions: ast, mbstring, xml, zip, pdo_mysql
 
       # This step caches the Composer packages for faster execution.
       - name: Cache Composer packages
@@ -51,15 +52,9 @@ jobs:
         run: composer validate --strict
 
       # This step installs the project dependencies.
-      # PHP 8.5 requires --ignore-platform-req=php for packages not yet updated.
       - name: Install dependencies
         id: composer-install
-        run: |
-          if [ "${{ matrix.php-versions }}" = "8.5" ]; then
-            composer install --prefer-dist --no-progress --ignore-platform-req=php
-          else
-            composer install --prefer-dist --no-progress
-          fi
+        run: composer install --prefer-dist --no-progress
 
       # This step sets up Go environment for the job.
       - name: Set up Go
@@ -117,11 +112,30 @@ jobs:
         if: steps.infection.outcome == 'success'
         run: composer test:phpstan
 
+      # This step runs static analysis with Psalm.
+      - name: Run static analysis with Psalm
+        id: psalm
+        if: steps.phpstan.outcome == 'success'
+        run: composer test:psalm
+
+      # This step runs the Mago linter and analyser.
+      - name: Run Mago lint and analysis
+        id: mago
+        if: steps.psalm.outcome == 'success'
+        run: composer test:mago
+
       # This step runs Rector for code quality.
       - name: Run rector for code quality
         id: rector
-        if: steps.phpstan.outcome == 'success'
+        if: steps.mago.outcome == 'success'
         run: composer test:rector
+
+      # This step runs static analysis with Phan. It needs the ast extension on every PHP version:
+      # Phan's polyfill parser crashes on PHP 8.6.
+      - name: Run static analysis with Phan
+        id: phan
+        if: steps.rector.outcome == 'success'
+        run: composer test:phan
 
   release:
     needs: build
@@ -140,10 +154,17 @@ jobs:
         if: steps.checkout.outcome == 'success'
         run: git fetch --depth=1 origin +refs/tags/*:refs/tags/*
 
+      # A tag already on this commit is a manual release, such as a new major
+      # version, so the job must not add a patch tag after it.
+      - name: Check for a tag on this commit
+        id: head-tag
+        if: steps.fetch-tags.outcome == 'success'
+        run: echo "HEAD_TAG=$(git tag --points-at HEAD | head -n1)" >> "$GITHUB_ENV"
+
       # This step gets the latest tag from the repository.
       - name: Get latest tag
         id: latest-tag
-        if: steps.fetch-tags.outcome == 'success'
+        if: steps.head-tag.outcome == 'success' && env.HEAD_TAG == ''
         run: |
           echo "LATEST_TAG=$(git tag | sort -V | tail -n1)" >> $GITHUB_ENV
 

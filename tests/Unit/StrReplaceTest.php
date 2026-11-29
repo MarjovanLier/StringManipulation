@@ -1,117 +1,165 @@
 <?php
 
 declare(strict_types=1);
+
+namespace MarjovanLier\StringManipulation\Tests\Unit;
+
 use MarjovanLier\StringManipulation\StringManipulation;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\TestWith;
+use PHPUnit\Framework\ExpectationFailedException;
+use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\Test;
 
-test('str replace with not found search', function (): void {
-    $result = StringManipulation::strReplace('pineapple', 'banana', 'I love apple.');
-    expect($result)->toBe('I love apple.');
-});
-test('str replace function', function (): void {
+use function strtr;
+
+/**
+ * Tests for StringManipulation::strReplace().
+ *
+ * @internal
+ */
+#[CoversClass(StringManipulation::class)]
+final class StrReplaceTest extends TestCase
+{
+    /**
+     * Overlapping pairs: str_replace() would chain a to z to y, strtr() replaces each byte once.
+     */
+    private const array OVERLAPPING_PAIRS = ['a' => 'z', 'z' => 'y'];
+
+    /**
+     * Replaces every occurrence of the search value in the subject.
+     *
+     * @param list<string>|string $search
+     * @param list<string>|string $replace
+     *
+     * @throws ExpectationFailedException
+     */
+    // Search value not found.
+    #[Test]
+    #[TestWith(['pineapple', 'banana', 'I love apple.', 'I love apple.'])]
     // Basic test.
-    expect(StringManipulation::strReplace('a', 'b', 'a'))->toBe('b');
-
+    #[TestWith(['a', 'b', 'a', 'b'])]
     // Replace multiple characters.
-    expect(StringManipulation::strReplace(['H', 'W'], ['h', 'w'], 'Helloworld'))->toBe('helloworld');
-
+    #[TestWith([['H', 'W'], ['h', 'w'], 'Helloworld', 'helloworld'])]
     // Replace multiple occurrences of a single character.
-    expect(StringManipulation::strReplace('e', 'x', 'hello world'))->toBe('hxllo world');
-    expect(StringManipulation::strReplace(['H', 'e', 'W'], ['h', 'x', 'w'], 'Hello World'))->toBe('hxllo world');
-});
-test('str replace', function (): void {
-    $result = StringManipulation::strReplace('apple', 'banana', 'I love apple.');
-    expect($result)->toBe('I love banana.');
-});
-test('single character optimization', function (): void {
-    // Test with a single character (should use strtr optimization).
-    $result1 = StringManipulation::strReplace('a', 'z', 'banana');
-    expect($result1)->toBe('bznznz');
+    #[TestWith(['e', 'x', 'hello world', 'hxllo world'])]
+    #[TestWith([['H', 'e', 'W'], ['h', 'x', 'w'], 'Hello World', 'hxllo world'])]
+    #[TestWith(['apple', 'banana', 'I love apple.', 'I love banana.'])]
+    public static function strReplace(
+        array|string $search,
+        array|string $replace,
+        string $subject,
+        string $expected,
+    ): void {
+        self::assertSame($expected, StringManipulation::strReplace($search, $replace, $subject));
+    }
 
-    // Test with a two-character string (should use str_replace).
-    $result2 = StringManipulation::strReplace('an', 'z', 'banana');
-    expect($result2)->toBe('bzza');
+    /**
+     * Replaces a single-character search and a two-character search with different results.
+     *
+     * @throws ExpectationFailedException
+     */
+    // A single character
+    #[Test]
+    #[TestWith(['a', 'z', 'banana', 'bznznz'])]
+    // A two-character string
+    #[TestWith(['an', 'z', 'banana', 'bzza'])]
+    public static function singleAndDoubleCharacter(
+        string $search,
+        string $replace,
+        string $subject,
+        string $expected,
+    ): void {
+        self::assertSame($expected, StringManipulation::strReplace($search, $replace, $subject));
+    }
 
-    // This verifies the behavior difference - if the mutation changes the length check.
-    // from === 1 to === 2, both calls would produce the same behavior, and this test would fail.
-});
-test('single character vs multiple character', function (): void {
-    // Create a scenario where strtr and str_replace have observable differences.
-    // Case 1: Using a single character replacement (should use strtr).
-    $subject = 'abababa';
-    $result1 = StringManipulation::strReplace('a', 'c', $subject);
+    /**
+     * Gives the same result for a string search and the equivalent array search.
+     *
+     * @throws ExpectationFailedException
+     */
+    #[Test]
+    public static function stringAndArraySearchAgree(): void
+    {
+        $result1 = StringManipulation::strReplace('a', replace: 'c', subject: 'abababa');
+        $result2 = StringManipulation::strReplace(['a'], replace: ['c'], subject: 'abababa');
 
-    // Case 2: Using an array with equivalent replacements (should use str_replace).
-    $result2 = StringManipulation::strReplace(['a'], ['c'], $subject);
+        // The two results are compared before the literal check, because Phan treats a variable as
+        // constant after it.
+        self::assertSame($result1, $result2);
+        self::assertSame('cbcbcbc', $result1);
 
-    // Both should produce the same result despite taking different code paths.
-    expect($result1)->toBe('cbcbcbc');
-    expect($result2)->toBe($result1);
+        // strtr() replaces each byte once. With one search value, str_replace() cannot chain a
+        // replacement into another, so the result equals strtr() with the overlapping pairs.
+        $expected = strtr('abcabc', self::OVERLAPPING_PAIRS);
+        $actual = StringManipulation::strReplace('a', replace: 'z', subject: 'abcabc');
+        self::assertSame($expected, $actual);
+        self::assertSame('zbczbc', $actual);
+    }
 
-    // This next test specifically looks at behavior that would be different.
-    // if the optimization wasn't properly working.
-    // Using overlapping replacements, the order matters in str_replace but not in strtr.
-    $complex = 'abcabc';
+    /**
+     * Handles an empty subject and an empty search value.
+     *
+     * @throws ExpectationFailedException
+     */
+    // An empty subject returns an empty string
+    #[Test]
+    #[TestWith(['a', 'b', '', ''])]
+    // An empty search leaves a non-empty subject unchanged
+    #[TestWith(['', 'x', 'abc', 'abc'])]
+    public static function emptySubjectAndSearch(
+        string $search,
+        string $replace,
+        string $subject,
+        string $expected,
+    ): void {
+        self::assertSame($expected, StringManipulation::strReplace($search, $replace, $subject));
+    }
 
-    // Directly using strtr for comparison.
-    $expected = strtr($complex, ['a' => 'z', 'z' => 'y']);
+    /**
+     * Replaces correctly for array, empty, two-character and single-character searches.
+     *
+     * @param list<string>|string $search
+     * @param list<string>|string $replace
+     *
+     * @throws ExpectationFailedException
+     */
+    // An array search
+    #[Test]
+    #[TestWith([['a'], ['b'], 'apple', 'bpple'])]
+    // An empty search
+    #[TestWith(['', 'x', 'apple', 'apple'])]
+    // A two-character search
+    #[TestWith(['pp', 'tt', 'apple', 'attle'])]
+    // A single-character search
+    #[TestWith(['p', 't', 'apple', 'attle'])]
+    public static function searchShapes(
+        array|string $search,
+        array|string $replace,
+        string $subject,
+        string $expected,
+    ): void {
+        self::assertSame($expected, StringManipulation::strReplace($search, $replace, $subject));
+    }
 
-    // Using our optimized function which should handle this the same way.
-    $actual = StringManipulation::strReplace('a', 'z', $complex);
-    expect($actual)->toBe('zbczbc');
-    expect($actual)->toBe($expected);
-});
-test('empty string optimization', function (): void {
-    // Line 276 mutation: RemoveEarlyReturn
-    // Test that empty subject returns empty string immediately
-    $result = StringManipulation::strReplace('a', 'b', '');
-    expect($result)->toBe('');
-
-    // Test that empty search/replace with non-empty subject works correctly
-    $result = StringManipulation::strReplace('', 'x', 'abc');
-    expect($result)->toBe('abc');
-});
-
-test('single character optimization mutations', function (): void {
-    // Line 280 mutations: IdenticalToNotIdentical, BooleanAndToBooleanOr, DecrementInteger, IncrementInteger
-    // Line 281 mutation: RemoveEarlyReturn
-    // These test the optimization path: is_string($search) && is_string($replace) && strlen($search) === 1
-
-    // All three conditions must be true:
-    // 1. search is string (not array)
-    // 2. replace is string (not array)
-    // 3. search length is exactly 1
-
-    // Test case where search is array (first condition false)
-    $arraySearch = StringManipulation::strReplace(['a'], ['b'], 'apple');
-    expect($arraySearch)->toBe('bpple');
-
-    // Test case where search length is 0 (third condition false)
-    $zeroLength = StringManipulation::strReplace('', 'x', 'apple');
-    expect($zeroLength)->toBe('apple');
-
-    // Test case where search length is 2 (third condition false - not === 1)
-    $twoChars = StringManipulation::strReplace('pp', 'tt', 'apple');
-    expect($twoChars)->toBe('attle');
-
-    // Test case where ALL conditions are true (optimization path)
-    $singleChar = StringManipulation::strReplace('p', 't', 'apple');
-    expect($singleChar)->toBe('attle');
-});
-
-test('single character optimization uses correct path', function (): void {
-    // Line 280 mutations specifically test the strlen($search) === 1 check
-    // DecrementInteger would change it to === 0
-    // IncrementInteger would change it to === 2
-
-    // With length === 1 (correct), this should use strtr optimization
-    $len1 = StringManipulation::strReplace('x', 'y', 'xxx');
-    expect($len1)->toBe('yyy');
-
-    // With length === 0 (if decremented), empty search would not match
-    $len0 = StringManipulation::strReplace('', 'y', 'xxx');
-    expect($len0)->toBe('xxx'); // Should not change
-
-    // With length === 2 (if incremented), this would use str_replace instead
-    $len2 = StringManipulation::strReplace('xx', 'yy', 'xxx');
-    expect($len2)->toBe('yyx'); // Different result than single char replacement
-});
+    /**
+     * Replaces correctly for search values of length 1, 0 and 2.
+     *
+     * @throws ExpectationFailedException
+     */
+    // Length 1
+    #[Test]
+    #[TestWith(['x', 'y', 'xxx', 'yyy'])]
+    // Length 0: an empty search changes nothing
+    #[TestWith(['', 'y', 'xxx', 'xxx'])]
+    // Length 2: the pairs do not overlap, so the last "x" stays
+    #[TestWith(['xx', 'yy', 'xxx', 'yyx'])]
+    public static function searchLengthBoundaries(
+        string $search,
+        string $replace,
+        string $subject,
+        string $expected,
+    ): void {
+        self::assertSame($expected, StringManipulation::strReplace($search, $replace, $subject));
+    }
+}

@@ -2,120 +2,160 @@
 
 declare(strict_types=1);
 
+namespace MarjovanLier\StringManipulation\Tests\Unit;
+
 use MarjovanLier\StringManipulation\StringManipulation;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\TestWith;
+use PHPUnit\Framework\ExpectationFailedException;
+use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\Attributes\Test;
 
-test('remove accents function', function (): void {
-    expect(StringManipulation::removeAccents('áéíóú'))->toBe('aeiou');
-    expect(StringManipulation::removeAccents('ÁÉÍÓÚ'))->toBe('AEIOU');
-    expect(StringManipulation::removeAccents('ÄëÖëÜë'))->toBe('AeOeUe');
-    expect(StringManipulation::removeAccents('Niño'))->toBe('Nino');
-    expect(StringManipulation::removeAccents('côte d’Ivoire'))->toBe("cote d'Ivoire");
-});
-test('remove accents function negative', function (): void {
+/**
+ * Tests for StringManipulation::removeAccents().
+ *
+ * @internal
+ */
+#[CoversClass(StringManipulation::class)]
+final class RemoveAccentsTest extends TestCase
+{
+    /**
+     * Strips diacritics and keeps the letter case.
+     *
+     * @throws ExpectationFailedException
+     */
+    #[Test]
+    #[TestWith(['áéíóú', 'aeiou'])]
+    #[TestWith(['ÁÉÍÓÚ', 'AEIOU'])]
+    #[TestWith(['ÄëÖëÜë', 'AeOeUe'])]
+    #[TestWith(['Niño', 'Nino'])]
+    #[TestWith(['côte d’Ivoire', "cote d'Ivoire"])]
+    #[TestWith(['ÀÁÂÃÄÅ', 'AAAAAA'])]
+    #[TestWith(['ABCDEF', 'ABCDEF'])]
+    public static function removeAccents(string $input, string $expected): void
+    {
+        self::assertSame($expected, StringManipulation::removeAccents($input));
+    }
+
+    /**
+     * Leaves input without accents unchanged.
+     *
+     * @throws ExpectationFailedException
+     */
     // Passing empty string
-    expect(StringManipulation::removeAccents(''))->toBe('');
-
+    #[Test]
+    #[TestWith(['', ''])]
     // Passing numbers
-    expect(StringManipulation::removeAccents('12345'))->toBe('12345');
-
+    #[TestWith(['12345', '12345'])]
     // Passing special characters
-    expect(StringManipulation::removeAccents('!@#$%'))->toBe('!@#$%');
-
+    #[TestWith(['!@#$%', '!@#$%'])]
     // Passing a string without accents
-    expect(StringManipulation::removeAccents('abcdef'))->toBe('abcdef');
-});
-test('remove accents', function (): void {
-    $string = 'ÀÁÂÃÄÅ';
-    $result = StringManipulation::removeAccents($string);
-    expect($result)->toBe('AAAAAA');
-});
-test('remove accents with no accents', function (): void {
-    $string = 'ABCDEF';
-    $result = StringManipulation::removeAccents($string);
-    expect($result)->toBe('ABCDEF');
-});
+    #[TestWith(['abcdef', 'abcdef'])]
+    public static function removeAccentsNegative(string $input, string $expected): void
+    {
+        self::assertSame($expected, StringManipulation::removeAccents($input));
+    }
 
-test('remove accents handles double spaces', function (): void {
-    // Line 232 & 233 mutations: RemoveArrayItem
-    // Tests that the function correctly handles the '  ' => ' ' mapping
-    // in the accentsReplacement array
-    $stringWithDoubleSpaces = 'hello  world';
-    $result = StringManipulation::removeAccents($stringWithDoubleSpaces);
-    expect($result)->toBe('hello world');
-
+    /**
+     * Collapses double spaces into single spaces.
+     *
+     * Line 232 & 233 mutations: RemoveArrayItem. Tests that the function correctly handles the '  ' => ' ' mapping in
+     * the accentsReplacement array.
+     *
+     * @throws ExpectationFailedException
+     */
+    #[Test]
+    #[TestWith(['hello  world', 'hello world'])]
     // Test multiple double spaces
-    $stringWithMultipleDoubleSpaces = 'a  b  c  d';
-    $result2 = StringManipulation::removeAccents($stringWithMultipleDoubleSpaces);
-    expect($result2)->toBe('a b c d');
-});
+    #[TestWith(['a  b  c  d', 'a b c d'])]
+    public static function removeAccentsDoubleSpaces(string $input, string $expected): void
+    {
+        self::assertSame($expected, StringManipulation::removeAccents($input));
+    }
 
-test('remove accents converts all A-based characters', function (): void {
+    /**
+     * Converts every accented vowel to its plain form.
+     *
+     * @throws ExpectationFailedException
+     */
     // Lines 194-199 mutations: RemoveArrayItem for Á, À, Â, Ä, Å, Ã
-    expect(StringManipulation::removeAccents('Café Français'))->toBe('Cafe Francais');
-    expect(StringManipulation::removeAccents('ÀÁÂÃÄÅ'))->toBe('AAAAAA');
-    expect(StringManipulation::removeAccents('àáâãäå'))->toBe('aaaaaa');
-});
-
-test('remove accents converts all E-based characters', function (): void {
+    #[Test]
+    #[TestWith(['Café Français', 'Cafe Francais'])]
+    #[TestWith(['ÀÁÂÃÄÅ', 'AAAAAA'])]
+    #[TestWith(['àáâãäå', 'aaaaaa'])]
     // Lines 200-201 mutations: RemoveArrayItem for É, È, Ê, Ë
-    expect(StringManipulation::removeAccents('ÉÈÊË'))->toBe('EEEE');
-    expect(StringManipulation::removeAccents('éèêë'))->toBe('eeee');
-});
-
-test('remove accents converts all I-based characters', function (): void {
+    #[TestWith(['ÉÈÊË', 'EEEE'])]
+    #[TestWith(['éèêë', 'eeee'])]
     // Lines 202-203 mutations: RemoveArrayItem for Í, Ì, Î, Ï
-    expect(StringManipulation::removeAccents('ÍÌÎÏ'))->toBe('IIII');
-    expect(StringManipulation::removeAccents('íìîï'))->toBe('iiii');
-});
-
-test('remove accents converts all O-based characters', function (): void {
+    #[TestWith(['ÍÌÎÏ', 'IIII'])]
+    #[TestWith(['íìîï', 'iiii'])]
     // Lines 204-206 mutations: RemoveArrayItem for Ó, Ò, Ô, Ö, Õ, Ø
-    expect(StringManipulation::removeAccents('ÓÒÔÖÕØ'))->toBe('OOOOOO');
-    expect(StringManipulation::removeAccents('óòôöõø'))->toBe('oooooo');
-});
-
-test('remove accents converts all U-based characters', function (): void {
+    #[TestWith(['ÓÒÔÖÕØ', 'OOOOOO'])]
+    #[TestWith(['óòôöõø', 'oooooo'])]
     // Lines 207-208 mutations: RemoveArrayItem for Ú, Ù, Û, Ü
-    expect(StringManipulation::removeAccents('ÚÙÛÜ'))->toBe('UUUU');
-    expect(StringManipulation::removeAccents('úùûü'))->toBe('uuuu');
-});
+    #[TestWith(['ÚÙÛÜ', 'UUUU'])]
+    #[TestWith(['úùûü', 'uuuu'])]
+    public static function removeAccentsVowels(string $input, string $expected): void
+    {
+        self::assertSame($expected, StringManipulation::removeAccents($input));
+    }
 
-test('remove accents converts special Nordic and Germanic characters', function (): void {
+    /**
+     * Converts special Nordic and Germanic characters.
+     *
+     * @throws ExpectationFailedException
+     */
     // Test basic umlaut conversion (Ä->A, not Ä->Ae)
-    expect(StringManipulation::removeAccents('Ä'))->toBe('A');
-    expect(StringManipulation::removeAccents('ä'))->toBe('a');
-    expect(StringManipulation::removeAccents('Ö'))->toBe('O');
-    expect(StringManipulation::removeAccents('ö'))->toBe('o');
-    expect(StringManipulation::removeAccents('Ü'))->toBe('U');
-    expect(StringManipulation::removeAccents('ü'))->toBe('u');
-    expect(StringManipulation::removeAccents('ß'))->toBe('s');
-});
+    #[Test]
+    #[TestWith(['Ä', 'A'])]
+    #[TestWith(['ä', 'a'])]
+    #[TestWith(['Ö', 'O'])]
+    #[TestWith(['ö', 'o'])]
+    #[TestWith(['Ü', 'U'])]
+    #[TestWith(['ü', 'u'])]
+    #[TestWith(['ß', 's'])]
+    public static function removeAccentsNordicGermanic(string $input, string $expected): void
+    {
+        self::assertSame($expected, StringManipulation::removeAccents($input));
+    }
 
-test('remove accents converts C and N special characters', function (): void {
+    /**
+     * Converts the C, N and Y special characters.
+     *
+     * @throws ExpectationFailedException
+     */
     // Lines 219-222 mutations: RemoveArrayItem for Ç, ç, Ñ, ñ
-    expect(StringManipulation::removeAccents('Ç'))->toBe('C');
-    expect(StringManipulation::removeAccents('ç'))->toBe('c');
-    expect(StringManipulation::removeAccents('Ñ'))->toBe('N');
-    expect(StringManipulation::removeAccents('ñ'))->toBe('n');
-});
-
-test('remove accents converts Y special characters', function (): void {
+    #[Test]
+    #[TestWith(['Ç', 'C'])]
+    #[TestWith(['ç', 'c'])]
+    #[TestWith(['Ñ', 'N'])]
+    #[TestWith(['ñ', 'n'])]
     // Lines 223-224 mutations: RemoveArrayItem for Ý, ý, ÿ
-    expect(StringManipulation::removeAccents('Ý'))->toBe('Y');
-    expect(StringManipulation::removeAccents('ý'))->toBe('y');
-    expect(StringManipulation::removeAccents('ÿ'))->toBe('y');
-});
+    #[TestWith(['Ý', 'Y'])]
+    #[TestWith(['ý', 'y'])]
+    #[TestWith(['ÿ', 'y'])]
+    public static function removeAccentsConsonantsAndY(string $input, string $expected): void
+    {
+        self::assertSame($expected, StringManipulation::removeAccents($input));
+    }
 
-test('remove accents converts special ligatures and symbols', function (): void {
+    /**
+     * Converts special ligatures and symbols.
+     *
+     * @throws ExpectationFailedException
+     */
     // Test ligatures: Æ, æ, Œ, œ (these DO convert to double letters)
-    expect(StringManipulation::removeAccents('Æ'))->toBe('AE');
-    expect(StringManipulation::removeAccents('æ'))->toBe('ae');
-    expect(StringManipulation::removeAccents('Œ'))->toBe('OE');
-    expect(StringManipulation::removeAccents('œ'))->toBe('oe');
-
+    #[Test]
+    #[TestWith(['Æ', 'AE'])]
+    #[TestWith(['æ', 'ae'])]
+    #[TestWith(['Œ', 'OE'])]
+    #[TestWith(['œ', 'oe'])]
     // Test Eth character (Ð->D, not ð->d; lowercase ð is not in the mapping)
-    expect(StringManipulation::removeAccents('Ð'))->toBe('D');
-
+    #[TestWith(['Ð', 'D'])]
     // Test curly apostrophe conversion
-    expect(StringManipulation::removeAccents("côte d'Ivoire"))->toBe("cote d'Ivoire");
-});
+    #[TestWith(["côte d'Ivoire", "cote d'Ivoire"])]
+    public static function removeAccentsLigatures(string $input, string $expected): void
+    {
+        self::assertSame($expected, StringManipulation::removeAccents($input));
+    }
+}
