@@ -173,4 +173,19 @@ final class IsValidDateTest extends TestCase
     {
         self::assertSame($expected, StringManipulation::isValidDate($date, $format));
     }
+
+    /**
+     * Accepts times that a daylight saving change skips in Europe and America, as the date is
+     * read in UTC.
+     *
+     * @throws ExpectationFailedException
+     */
+    #[Test]
+    #[TestWith(['2024-03-31 02:30:00'])]
+    #[TestWith(['2024-03-10 02:30:00'])]
+    #[TestWith(['2024-10-27 02:30:00'])]
+    public static function datesInUtc(string $date): void
+    {
+        self::assertTrue(StringManipulation::isValidDate($date));
+    }
 }

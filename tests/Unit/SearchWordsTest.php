@@ -53,8 +53,7 @@ final class SearchWordsTest extends TestCase
     // Passing strings with mixed special characters and extra spaces
     #[TestWith(['hello / world', 'hello world'])]
     #[TestWith(['  hello / world  ', 'hello world'])]
-    // Line 100 mutation: EmptyStringToNotEmpty
-    // Test that preg_replace returning null is handled correctly
+    // An empty string stays empty
     #[TestWith(['', ''])]
     // A form feed is kept on every PHP version, although PHP 8.6 adds it to trim()'s default list
     #[TestWith(["\fCafe\f", "\fcafe\f"])]
