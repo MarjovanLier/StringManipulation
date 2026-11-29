@@ -1,0 +1,107 @@
+[
+    {
+        "testClass": "TrimTest",
+        "test": "trim",
+        "dataSet": 0,
+        "calls": [
+            {
+                "method": "trim",
+                "arguments": [
+                    " hello ",
+                    " \t\n\r\u0000\u000b"
+                ],
+                "result": "hello"
+            }
+        ]
+    },
+    {
+        "testClass": "TrimTest",
+        "test": "trim",
+        "dataSet": 1,
+        "calls": [
+            {
+                "method": "trim",
+                "arguments": [
+                    "\thello\t",
+                    " \t\n\r\u0000\u000b"
+                ],
+                "result": "hello"
+            }
+        ]
+    },
+    {
+        "testClass": "TrimTest",
+        "test": "trim",
+        "dataSet": 2,
+        "calls": [
+            {
+                "method": "trim",
+                "arguments": [
+                    "\nhello\n",
+                    " \t\n\r\u0000\u000b"
+                ],
+                "result": "hello"
+            }
+        ]
+    },
+    {
+        "testClass": "TrimTest",
+        "test": "trim",
+        "dataSet": 3,
+        "calls": [
+            {
+                "method": "trim",
+                "arguments": [
+                    "[hello]",
+                    "[]"
+                ],
+                "result": "hello"
+            }
+        ]
+    },
+    {
+        "testClass": "TrimTest",
+        "test": "trim",
+        "dataSet": 4,
+        "calls": [
+            {
+                "method": "trim",
+                "arguments": [
+                    "(hello)",
+                    "()"
+                ],
+                "result": "hello"
+            }
+        ]
+    },
+    {
+        "testClass": "TrimTest",
+        "test": "trim",
+        "dataSet": 5,
+        "calls": [
+            {
+                "method": "trim",
+                "arguments": [
+                    "",
+                    " \t\n\r\u0000\u000b"
+                ],
+                "result": ""
+            }
+        ]
+    },
+    {
+        "testClass": "TrimTest",
+        "test": "trim",
+        "dataSet": 6,
+        "calls": [
+            {
+                "method": "trim",
+                "arguments": [
+                    "hello",
+                    "z"
+                ],
+                "result": "hello"
+            }
+        ]
+    }
+]
