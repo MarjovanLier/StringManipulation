@@ -75,6 +75,8 @@ Tests live in `tests/Unit/` as final PHPUnit classes with `public static` test m
 
 Tests are split by method and concern: `NameFixTest`, `NameFixEdgeCasesTest`, `NameFixNegativeFlowTest`, `NameFixSpecialCharactersTest`, etc. Bug regressions get dedicated test files (e.g., `ArrayCombineValidationBugFixTest`, `UppercaseAccentMappingBugFixTest`).
 
+`tests/Golden/fixtures/*.json` holds one golden file per unit test class: every library call each test and `#[TestWith]` row makes, with its arguments and result, for a later port to Rust. `GoldenFileTest` replays every call and fails when a unit test or row has no case, so add or change the golden case in the same change as the unit test. The format is in the `GoldenFileTest` docblock.
+
 Mutation testing target MSI: 88%.
 
 ## CI

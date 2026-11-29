@@ -37,6 +37,7 @@
 !src/**/*.php
 !tests/
 !tests/**/*.php
+!tests/Golden/fixtures/*.json
 
 # ========================================
 # CONFIGURATION FILES
