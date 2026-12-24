@@ -71,6 +71,8 @@ final readonly class StringManipulationBenchmark
 
     /**
      * Run all benchmarks and return the complete report text.
+     *
+     * @return non-falsy-string
      */
     public static function run(): string
     {
