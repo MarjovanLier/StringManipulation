@@ -75,7 +75,9 @@ Tests live in `tests/Unit/` as final PHPUnit classes with `public static` test m
 
 Tests are split by method and concern: `NameFixTest`, `NameFixEdgeCasesTest`, `NameFixNegativeFlowTest`, `NameFixSpecialCharactersTest`, etc. Bug regressions get dedicated test files (e.g., `ArrayCombineValidationBugFixTest`, `UppercaseAccentMappingBugFixTest`).
 
-`tests/Golden/fixtures/*.json` holds one golden file per unit test class: every library call each test and `#[TestWith]` row makes, with its arguments and result, for a later port to Rust. `GoldenFileTest` replays every call and fails when a unit test or row has no case, so add or change the golden case in the same change as the unit test. The format is in the `GoldenFileTest` docblock.
+`tests/Golden/fixtures/*.json` holds one golden file per unit test class: every library call each test and `#[TestWith]` row makes, with its arguments and result. The Rust port `MarjovanLier/stringmanipulation-rs` replays a copy of the same files in its `tests/golden`. `GoldenFileTest` replays every call and fails when a unit test or row has no case, so add or change the golden case in the same change as the unit test. The format is in the `GoldenFileTest` docblock.
+
+The Rust port also runs mutation testing, Kani and Verus proofs, and fuzz tests. A case one of them finds that PHP can observe comes back here: a `#[TestWith]` row at the end of the matching list (rows are numbered by their order, so a row in the middle renumbers the golden cases after it) and its golden case, with bytes as `{"bytes": hex}`. Then copy the fixtures to the Rust repo's `tests/golden`, so both ports check the case.
 
 Mutation testing covers `src/StringManipulation.php` and must stay at 100% (`--min=100`). The mapping constants have no executable lines, so no mutant can run on them; `MappingTablesTest` and its golden file pin every entry instead. Tests that change PHP state (the default timezone) live in `tests/Environment/` and have no golden cases.
 
