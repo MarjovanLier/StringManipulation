@@ -57,6 +57,8 @@ final readonly class RemoveAccentsComplexityBenchmark
 
     /**
      * Run the complexity check and return the complete report text.
+     *
+     * @return non-falsy-string
      */
     public static function run(): string
     {
